@@ -3,9 +3,9 @@ import { customElement, property } from "lit/decorators";
 import { replaceCurrentUrl } from "../../../common/navigate";
 import { nextRender } from "../../../common/util/render-status";
 import "../../../layouts/hass-subpage";
+import type { HomeAssistant } from "../../../types";
 import "./ai-task-pref";
 import "./mcp-pref";
-import type { HomeAssistant } from "../../../types";
 
 @customElement("ha-config-section-ai")
 class HaConfigSectionAI extends LitElement {
@@ -62,14 +62,10 @@ class HaConfigSectionAI extends LitElement {
       max-width: var(--ha-content-width-narrow);
       margin: 0 auto;
     }
-    ai-task-pref,
-    mcp-pref {
-      max-width: 800px;
-      margin: 0 auto;
+    .content > * {
       display: block;
-    }
-    mcp-pref {
-      margin-top: var(--ha-space-6);
+      max-width: 600px;
+      margin: 0 auto var(--ha-space-6);
     }
   `;
 }
