@@ -8,6 +8,7 @@ import { consumeLocalize } from "../common/decorators/consume-context-entry";
 import { fireEvent } from "../common/dom/fire_event";
 import type { LocalizeFunc } from "../common/translations/localize";
 import { debounce } from "../common/util/debounce";
+import { HOME_ASSISTANT_AGENT } from "../data/assistant_status";
 import { apiContext, configContext, entitiesContext } from "../data/context";
 import type { Agent } from "../data/conversation";
 import { listAgents } from "../data/conversation";
@@ -24,8 +25,6 @@ import type { HaSelectOption, HaSelectSelectEvent } from "./ha-select";
 const NONE = "__NONE_OPTION__";
 
 const ADD_INTEGRATION = "__ADD_INTEGRATION__";
-
-export const HOME_ASSISTANT_AGENT = "conversation.home_assistant";
 
 @customElement("ha-conversation-agent-picker")
 export class HaConversationAgentPicker extends LitElement {
