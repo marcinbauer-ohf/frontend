@@ -124,7 +124,7 @@ export class AIAssistantPref extends LitElement {
       this._exposeNew = value.expose_new;
     });
     if (isComponentLoaded(this.hass.config, "assist_pipeline")) {
-      listAssistPipelines(this.hass).then(
+      listAssistPipelines(this.hass.callWS).then(
         ({ pipelines, preferred_pipeline }) => {
           this._chatPipeline =
             pipelines.find((pipeline) => pipeline.id === preferred_pipeline) ??

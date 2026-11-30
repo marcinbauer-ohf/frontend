@@ -32,7 +32,7 @@ class HaConfigAssistantPermissions extends LitElement {
 
   protected firstUpdated(changedProps: PropertyValues<this>) {
     super.firstUpdated(changedProps);
-    fetchUsers(this.hass).then((users) => {
+    fetchUsers(this.hass.callWS).then((users) => {
       this._users = users.filter(
         (user) => user.is_active && !user.system_generated
       );

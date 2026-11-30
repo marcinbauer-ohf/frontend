@@ -48,7 +48,7 @@ export class HaSuggestWithAIPromo extends LitElement {
     ) {
       return;
     }
-    fetchAITaskPreferences(this.hass).then((prefs) => {
+    fetchAITaskPreferences(this.hass.callWS).then((prefs) => {
       this._aiPrefs = prefs;
     });
   }
