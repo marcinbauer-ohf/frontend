@@ -10,12 +10,17 @@ import type { RouterOptions } from "../../../layouts/hass-router-page";
 import { HassRouterPage } from "../../../layouts/hass-router-page";
 import type { HomeAssistant } from "../../../types";
 
-export const voiceAssistantTabs = [
+// Each page passes only its own entry, so the layout shows it as the page
+// title instead of a tab bar. Shared entities is reached from the Assist card.
+export const voiceAssistantsPage = [
   {
     path: "/config/voice-assistants/assistants",
     translationKey: "ui.panel.config.voice_assistants.assistants.caption",
     iconPath: mdiMicrophone,
   },
+];
+
+export const voiceSharedEntitiesPage = [
   {
     path: "/config/voice-assistants/expose",
     translationKey: "ui.panel.config.voice_assistants.expose.caption",

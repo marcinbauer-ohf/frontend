@@ -57,7 +57,7 @@ import {
   getAssistantsTableColumn,
 } from "./expose/assistants-table-column";
 import { getAvailableAssistants } from "./expose/available-assistants";
-import { voiceAssistantTabs } from "./ha-config-voice-assistants";
+import { voiceSharedEntitiesPage } from "./ha-config-voice-assistants";
 import { showExposeEntityDialog } from "./show-dialog-expose-entity";
 import { showVoiceSettingsDialog } from "./show-dialog-voice-settings";
 
@@ -485,9 +485,9 @@ export class VoiceAssistantsExpose extends LitElement {
       <hass-tabs-subpage-data-table
         .hass=${this.hass}
         .narrow=${this.narrow}
-        back-path="/config"
+        back-path="/config/voice-assistants"
         .route=${this.route}
-        .tabs=${voiceAssistantTabs}
+        .tabs=${voiceSharedEntitiesPage}
         .columns=${this._columns(
           this.narrow,
           this._availableAssistants,

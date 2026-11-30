@@ -10,7 +10,7 @@ import {
   mdiTrashCan,
 } from "@mdi/js";
 import type { PropertyValues } from "lit";
-import { LitElement, css, html } from "lit";
+import { LitElement, css, html, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators";
 import memoizeOne from "memoize-one";
 import type { HASSDomTargetEvent } from "../../../common/dom/fire_event";
@@ -25,10 +25,12 @@ import "../../../components/ha-dropdown";
 import type { HaDropdownSelectEvent } from "../../../components/ha-dropdown";
 import "../../../components/ha-dropdown-item";
 import "../../../components/ha-icon-button";
+import "../../../components/ha-icon-next";
 import "../../../components/ha-svg-icon";
 import "../../../components/item/ha-list-item-button";
 import "../../../components/item/ha-list-item-switch";
 import type { HaListItemSwitch } from "../../../components/item/ha-list-item-switch";
+import "../../../components/list/ha-grouped-list";
 import "../../../components/list/ha-list-base";
 import "../../../components/voice-assistant-brand-icon";
 import type { AssistPipeline } from "../../../data/assist_pipeline";
@@ -212,54 +214,61 @@ export class AssistPref extends LitElement {
           )}
           <ha-svg-icon slot="start" .path=${mdiPlus}></ha-svg-icon>
         </ha-button>
-        <ha-list-item-switch
-          wrap-headline
-          wrap-supporting-text
-          .checked=${this._exposeNew}
-          .disabled=${this._exposeNew === undefined}
-          @change=${this._exposeNewToggleChanged}
-        >
-          <span slot="headline"
-            >${this.hass!.localize(
-              "ui.panel.config.voice_assistants.expose.expose_new_entities"
-            )}</span
+        <ha-grouped-list class="sharing">
+          <ha-list-item-switch
+            wrap-headline
+            wrap-supporting-text
+            .checked=${this._exposeNew}
+            .disabled=${this._exposeNew === undefined}
+            @change=${this._exposeNewToggleChanged}
           >
-          <span slot="supporting-text"
-            >${this.hass!.localize(
-              "ui.panel.config.voice_assistants.expose.expose_new_entities_info"
-            )}</span
-          >
-        </ha-list-item-switch>
-        <div class="card-actions">
-          <ha-button
-            appearance="plain"
+            <span slot="headline"
+              >${this.hass.localize(
+                "ui.panel.config.voice_assistants.assistants.pipeline.expose_new_entities"
+              )}</span
+            >
+            <span slot="supporting-text"
+              >${this.hass.localize(
+                "ui.panel.config.voice_assistants.assistants.pipeline.expose_new_entities_info"
+              )}</span
+            >
+          </ha-list-item-switch>
+          <ha-list-item-button
             href="/config/voice-assistants/expose?assistants=conversation&historyBack"
           >
-            ${this.hass.localize(
-              "ui.panel.config.voice_assistants.assistants.pipeline.exposed_entities",
-              {
-                number: this.exposedEntities
-                  ? this._exposedEntitiesCount(this.exposedEntities)
-                  : 0,
-              }
-            )}
-          </ha-button>
-          ${
-            this._pipelineEntitiesCount > 0
-              ? html`
-                  <ha-button
-                    appearance="plain"
-                    href="/config/voice-assistants/assist/devices"
-                  >
-                    ${this.hass.localize(
-                      "ui.panel.config.voice_assistants.assistants.pipeline.assist_devices",
-                      { number: this._pipelineEntitiesCount }
-                    )}
-                  </ha-button>
-                `
-              : ""
-          }
-        </div>
+            <span slot="headline"
+              >${this.hass.localize(
+                "ui.panel.config.voice_assistants.assistants.general.accessible_entities"
+              )}</span
+            >
+            <span slot="supporting-text"
+              >${this.hass.localize(
+                "ui.panel.config.voice_assistants.assistants.general.accessible_entities_count",
+                {
+                  number: this.exposedEntities
+                    ? this._exposedEntitiesCount(this.exposedEntities)
+                    : 0,
+                }
+              )}</span
+            >
+            <ha-icon-next slot="end"></ha-icon-next>
+          </ha-list-item-button>
+        </ha-grouped-list>
+        ${
+          this._pipelineEntitiesCount > 0
+            ? html`<div class="card-actions">
+                <ha-button
+                  appearance="plain"
+                  href="/config/voice-assistants/assist/devices"
+                >
+                  ${this.hass.localize(
+                    "ui.panel.config.voice_assistants.assistants.pipeline.assist_devices",
+                    { number: this._pipelineEntitiesCount }
+                  )}
+                </ha-button>
+              </div>`
+            : nothing
+        }
       </ha-card>
     `;
   }
@@ -441,6 +450,9 @@ export class AssistPref extends LitElement {
 
     .add {
       margin: 0 16px 16px;
+    }
+    .sharing {
+      margin: 0 var(--ha-space-4) var(--ha-space-4);
     }
     .card-actions {
       display: flex;

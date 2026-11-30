@@ -5822,7 +5822,6 @@
                 "error_pipeline_not_found": "Pipeline not found",
                 "name": "{name} (Copy)"
               },
-              "exposed_entities": "[%key:ui::panel::config::cloud::account::google::exposed_entities%]",
               "start_conversation": "Start conversation"
             },
             "current_device": {
@@ -5924,9 +5923,7 @@
               "header": "Share entities",
               "expose_to": "with {assistants}",
               "expose_entities": "Share {count} {count, plural,\n  one {entity}\n  other {entities}\n}"
-            },
-            "expose_new_entities": "Expose new entities",
-            "expose_new_entities_info": "Should new entities be exposed? Exposes supported devices that are not classified as security devices."
+            }
           },
           "satellite_wizard": {
             "title": "Voice satellite setup",
