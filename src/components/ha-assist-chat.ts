@@ -21,7 +21,6 @@ import { keyed } from "lit/directives/keyed";
 import { consume } from "../common/decorators/consume";
 import { consumeLocalize } from "../common/decorators/consume-context-entry";
 import { fireEvent } from "../common/dom/fire_event";
-import { formatListWithAnds } from "../common/string/format-list";
 import type {
   LocalizeFunc,
   LocalizeKeys,
@@ -38,7 +37,9 @@ import {
   type AssistPipeline,
   type PipelineRunEvent,
 } from "../data/assist_pipeline";
-import { assistantCloudServices } from "../data/assistant_status";
+import { assistantCloudDomain } from "../data/assistant_status";
+import { processConversationInput } from "../data/conversation";
+import { domainToName } from "../data/integration";
 import type { LovelaceCardConfig } from "../data/lovelace/config/card";
 import "../panels/lovelace/cards/hui-card";
 import {
@@ -248,6 +249,13 @@ export class HaAssistChat extends LitElement {
   @property({ attribute: false }) public hass?: HomeAssistant;
 
   @property({ attribute: false }) public pipeline?: AssistPipeline;
+
+  /**
+   * The assistant's own model. When set, messages go straight to this agent
+   * instead of through the pipeline, which is then only used for the
+   * microphone's speech-to-text. Voice keeps its pipelines to itself.
+   */
+  @property({ attribute: false }) public agentId?: string;
 
   @property({ type: Boolean, attribute: "disable-speech" })
   public disableSpeech = false;
@@ -729,25 +737,22 @@ ${JSON.stringify(toolCall.result, null, 2)}</pre>
 
   // Says up front whether what you type here leaves the house.
   private _renderPrivacy() {
-    if (!this.pipeline || !this._entities) {
+    if (!this.agentId || !this._entities) {
       return nothing;
     }
-    const cloud = assistantCloudServices(
-      this.pipeline,
+    const domain = assistantCloudDomain(
+      this.agentId,
       this._entities,
       this._manifests
     );
     return html`<p class="privacy">
       ${
-        cloud.length
+        domain
           ? this._localize("ui.dialogs.voice_command.privacy_cloud", {
-              services: formatListWithAnds(
-                this._i18n.locale,
-                cloud.map((service) =>
-                  this._localize(
-                    `ui.panel.config.ai.assistant.status.service_${service.part}`
-                  )
-                )
+              service: domainToName(
+                this._localize,
+                domain,
+                this._manifests?.[domain]
               ),
             })
           : this._localize("ui.dialogs.voice_command.privacy_local")
@@ -1474,6 +1479,10 @@ ${request || this._localize("ui.dialogs.voice_command.permission.no_details")}</
           if (event.type === "run-start") {
             this._stt_binary_handler_id =
               event.data.runner_data.stt_binary_handler_id;
+            // Runs that stop at speech-to-text have no spoken answer.
+            if (!event.data.tts_output) {
+              return;
+            }
             this._audio = new Audio(
               this._connection.hassUrl(event.data.tts_output!.url)
             );
@@ -1515,6 +1524,16 @@ ${request || this._localize("ui.dialogs.voice_command.permission.no_details")}</
             this.requestUpdate("_conversation");
             // Add the response message placeholder to the chat when we know the STT is done
             hassMessageProcesser.addMessage();
+            // The pipeline only transcribed; the assistant's own model
+            // answers, the same as for typed messages.
+            if (this.agentId) {
+              this._sendToAgent(userMessage.text, hassMessageProcesser).catch(
+                () =>
+                  hassMessageProcesser.setError(
+                    this._localize("ui.dialogs.voice_command.error")
+                  )
+              );
+            }
           } else if (event.type.startsWith("intent-")) {
             hassMessageProcesser.processEvent(event);
             if (event.type === "intent-end") {
@@ -1539,7 +1558,11 @@ ${request || this._localize("ui.dialogs.voice_command.permission.no_details")}</
         },
         {
           start_stage: "stt",
-          end_stage: this.pipeline?.tts_engine ? "tts" : "intent",
+          end_stage: this.agentId
+            ? "stt"
+            : this.pipeline?.tts_engine
+              ? "tts"
+              : "intent",
           input: { sample_rate: this._audioRecorder.sampleRate! },
           pipeline: this.pipeline?.id,
           conversation_id: this._conversationId,
@@ -1651,6 +1674,10 @@ ${request || this._localize("ui.dialogs.voice_command.permission.no_details")}</
     const hassMessageProcesser = this._createAddHassMessageProcessor();
     hassMessageProcesser.addMessage();
     try {
+      if (this.agentId) {
+        await this._sendToAgent(text, hassMessageProcesser);
+        return;
+      }
       const unsub = await runAssistPipeline(
         this._connection,
         (event) => {
@@ -1683,6 +1710,25 @@ ${request || this._localize("ui.dialogs.voice_command.permission.no_details")}</
     } finally {
       this._processing = false;
     }
+  }
+
+  // ponytail: conversation/process answers in one go, so there are no
+  // streamed deltas (the live status label stays on "thinking") and no
+  // local-intents-first shortcut. Core's assistant plumbing replaces this.
+  private async _sendToAgent(text: string, processor: AssistMessageProcessor) {
+    const result = await processConversationInput(this._connection.connection, {
+      text,
+      conversation_id: this._conversationId,
+      language: this._i18n.language,
+      agent_id: this.agentId,
+    });
+    this._conversationId = result.conversation_id;
+    const event: PipelineRunEvent = {
+      type: "intent-end",
+      timestamp: new Date().toISOString(),
+      data: { processed_locally: false, intent_output: result },
+    };
+    processor.processEvent(event);
   }
 
   private _createAddHassMessageProcessor(): AssistMessageProcessor {

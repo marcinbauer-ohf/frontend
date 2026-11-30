@@ -46,16 +46,42 @@ export const SAMPLE_SKILLS: AssistantSkill[] = [
   },
 ];
 
-// Written by the Assistant card's switch through @storage (JSON, so "false").
-export const ASSISTANT_ENABLED_KEY = "assistant-enabled";
-
-export const isAssistantEnabled = (): boolean => {
+const readStored = <T>(key: string): T | undefined => {
   try {
-    return window.localStorage.getItem(ASSISTANT_ENABLED_KEY) !== "false";
+    const value = window.localStorage.getItem(key);
+    return value === null ? undefined : (JSON.parse(value) as T);
   } catch (_err: unknown) {
-    return true;
+    return undefined;
   }
 };
+
+// Written by the Assistant card's switch through @storage. Off until someone
+// turns it on (vision 2.1).
+export const ASSISTANT_ENABLED_KEY = "assistant-enabled";
+
+export const isAssistantEnabled = (): boolean =>
+  readStored<boolean>(ASSISTANT_ENABLED_KEY) === true;
+
+// ponytail: the assistant's own model, one for the whole home and separate
+// from the voice pipelines. Browser-only until core has the setting; it holds
+// a conversation agent id because that is what the chat can send to today.
+export const ASSISTANT_MODEL_KEY = "assistant-ai-model";
+
+export const getAssistantModel = (): string | undefined =>
+  readStored<string>(ASSISTANT_MODEL_KEY) || undefined;
+
+// What people call the assistant. Empty means the default name.
+export const ASSISTANT_NAME_KEY = "assistant-name";
+
+// The intro dialog shows once in this browser, not on every visit.
+export const ASSISTANT_INTRO_SEEN_KEY = "assistant-intro-seen";
+
+// ponytail: AI suggestions switch, browser-only because core has no `enabled`
+// preference yet. Off by default (vision 2.1).
+export const AI_SUGGESTIONS_ENABLED_KEY = "ai-suggestions-enabled";
+
+export const isAISuggestionsEnabled = (): boolean =>
+  readStored<boolean>(AI_SUGGESTIONS_ENABLED_KEY) === true;
 
 // How much of the assistant a person may use. Admins always have "full".
 export type AssistantAccess = "off" | "built_in" | "full";

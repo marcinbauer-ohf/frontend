@@ -1,3 +1,4 @@
+import type { Connection } from "home-assistant-js-websocket";
 import { ensureArray } from "../common/array/ensure-array";
 import type { HomeAssistant } from "../types";
 
@@ -88,17 +89,17 @@ export interface AssistDebugResponse {
 }
 
 export const processConversationInput = (
-  hass: HomeAssistant,
-  text: string,
-  // eslint-disable-next-line: variable-name
-  conversation_id: string | null,
-  language: string
+  connection: Connection,
+  params: {
+    text: string;
+    conversation_id: string | null;
+    language: string;
+    agent_id?: string;
+  }
 ): Promise<ConversationResult> =>
-  hass.callWS({
+  connection.sendMessagePromise({
     type: "conversation/process",
-    text,
-    conversation_id,
-    language,
+    ...params,
   });
 
 export const listAgents = (

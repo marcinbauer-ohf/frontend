@@ -186,7 +186,7 @@ class HaSidebar extends SubscribeMixin(ScrollableFadeMixin(LitElement)) {
   @state() private _hiddenPanels?: string[];
 
   @storage({ key: ASSISTANT_ENABLED_KEY, state: true, subscribe: true })
-  private _assistantEnabled = true;
+  private _assistantEnabled = false;
 
   private _unsubPersistentNotifications: UnsubscribeFunc | undefined;
 

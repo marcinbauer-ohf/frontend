@@ -4,6 +4,7 @@ import type { PropertyValues } from "lit";
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators";
 import { isComponentLoaded } from "../../../common/config/is_component_loaded";
+import { storage } from "../../../common/decorators/storage";
 import type { HASSDomCurrentTargetEvent } from "../../../common/dom/fire_event";
 import { computeDomain } from "../../../common/entity/compute_domain";
 import { supportsFeature } from "../../../common/entity/supports-feature";
@@ -28,12 +29,13 @@ import {
   showEntityConfigFlow,
 } from "../../../dialogs/config-flow/entity-config-flow";
 import { showAlertDialog } from "../../../dialogs/generic/show-dialog-box";
+import { AI_SUGGESTIONS_ENABLED_KEY } from "../../../data/assistant_mock";
 import type { HomeAssistant, ValueChangedEvent } from "../../../types";
 import { documentationUrl } from "../../../util/documentation-url";
 
 type EntityPreferenceKey = Exclude<
   keyof AITaskPreferences,
-  "allow_automatic_evaluation" | "enabled"
+  "allow_automatic_evaluation"
 >;
 
 const filterGenData = (entity: HassEntity) =>
@@ -54,6 +56,9 @@ export class AITaskPref extends LitElement {
   @property({ attribute: false }) public hass!: HomeAssistant;
 
   @state() private _prefs?: AITaskPreferences;
+
+  @storage({ key: AI_SUGGESTIONS_ENABLED_KEY, state: true, subscribe: true })
+  private _enabled = false;
 
   @state() private _pendingPrefs: Partial<AITaskPreferences> = {};
 
@@ -80,8 +85,7 @@ export class AITaskPref extends LitElement {
   }
 
   protected render() {
-    const prefs = { ...this._prefs, ...this._pendingPrefs };
-    const enabled = prefs.enabled !== false;
+    const enabled = this._enabled;
     return html`
       <ha-card outlined>
         <h1 class="card-header">
@@ -93,7 +97,6 @@ export class AITaskPref extends LitElement {
             class="header-switch"
             aria-label=${this.hass.localize("ui.panel.config.ai_task.header")}
             .checked=${enabled}
-            .disabled=${this._prefs === undefined}
             @change=${this._enabledChanged}
           ></ha-switch>
         </h1>
@@ -245,19 +248,8 @@ export class AITaskPref extends LitElement {
     }
   }
 
-  private async _enabledChanged(ev: HASSDomCurrentTargetEvent<HaSwitch>) {
-    const enabled = ev.currentTarget.checked;
-    this._prefs = { ...this._prefs!, enabled };
-    try {
-      const saved = await saveAITaskPreferences(this.hass, { enabled });
-      // Cores without the `enabled` preference omit it from the response;
-      // keep the local value so the toggle stays usable until core support
-      // lands.
-      this._prefs = { ...saved, enabled: saved.enabled ?? enabled };
-    } catch (_err: any) {
-      // Core rejected the (not yet supported) `enabled` key; keep the local
-      // value so the UI remains testable.
-    }
+  private _enabledChanged(ev: HASSDomCurrentTargetEvent<HaSwitch>) {
+    this._enabled = ev.currentTarget.checked;
   }
 
   private async _save() {

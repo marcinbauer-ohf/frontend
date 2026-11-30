@@ -14,7 +14,12 @@ import "../../components/ha-spinner";
 import "../../components/ha-two-pane-top-app-bar-fixed";
 import type { AssistPipeline } from "../../data/assist_pipeline";
 import { getAssistPipeline } from "../../data/assist_pipeline";
-import { ASSISTANT_ENABLED_KEY } from "../../data/assistant_mock";
+import {
+  ASSISTANT_ENABLED_KEY,
+  ASSISTANT_MODEL_KEY,
+  ASSISTANT_NAME_KEY,
+} from "../../data/assistant_mock";
+import { HOME_ASSISTANT_AGENT } from "../../data/assistant_status";
 import {
   removeConversation,
   storeConversation,
@@ -39,7 +44,13 @@ class HaPanelAssistant extends LitElement {
 
   // Turning the assistant off leaves this page, in this tab and others.
   @storage({ key: ASSISTANT_ENABLED_KEY, state: true, subscribe: true })
-  private _assistantEnabled = true;
+  private _assistantEnabled = false;
+
+  @storage({ key: ASSISTANT_MODEL_KEY, state: true, subscribe: true })
+  private _assistantModel?: string;
+
+  @storage({ key: ASSISTANT_NAME_KEY, state: true, subscribe: true })
+  private _assistantName?: string;
 
   @state() private _pipeline?: AssistPipeline;
 
@@ -73,7 +84,9 @@ class HaPanelAssistant extends LitElement {
     const historyOnly = this.narrow && this._showHistory;
     return html`
       <ha-two-pane-top-app-bar-fixed .pane=${showPane} .narrow=${this.narrow}>
-        <div slot="title">${this.hass.localize("panel.assistant")}</div>
+        <div slot="title">
+          ${this._assistantName || this.hass.localize("panel.assistant")}
+        </div>
         ${
           this.narrow
             ? html`<ha-icon-button
@@ -116,6 +129,7 @@ class HaPanelAssistant extends LitElement {
                 ? html`<ha-assist-chat
                     .hass=${this.hass}
                     .pipeline=${this._pipeline}
+                    .agentId=${this._assistantModel ?? HOME_ASSISTANT_AGENT}
                   ></ha-assist-chat>`
                 : html`<ha-spinner size="large"></ha-spinner>`
           }
@@ -124,8 +138,8 @@ class HaPanelAssistant extends LitElement {
     `;
   }
 
-  // ponytail: runs on the preferred voice profile's pipeline, like the chat
-  // dialog. Use the assistant's own setting once core has one (vision 2.1).
+  // The preferred pipeline only supplies the microphone's speech-to-text;
+  // messages go to the assistant's own model (agentId).
   private async _load() {
     try {
       // No id returns the preferred pipeline.

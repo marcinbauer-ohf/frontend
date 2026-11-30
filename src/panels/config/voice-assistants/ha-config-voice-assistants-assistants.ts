@@ -2,10 +2,17 @@ import { css, html, LitElement, nothing } from "lit";
 import { customElement, property } from "lit/decorators";
 import { isComponentLoaded } from "../../../common/config/is_component_loaded";
 import type { CloudStatus } from "../../../data/cloud";
-import "../../../layouts/hass-subpage";
-import type { HomeAssistant } from "../../../types";
+import type { ExposeEntitySettings } from "../../../data/expose";
+
+import "../../../layouts/hass-loading-screen";
+import "../../../layouts/hass-tabs-subpage";
+import type { HomeAssistant, Route } from "../../../types";
 import "./assist-current-device-pref";
 import "./assist-pref";
+import "./cloud-alexa-pref";
+import "./cloud-discover";
+import "./cloud-google-pref";
+import { voiceAssistantTabs } from "./ha-config-voice-assistants";
 
 @customElement("ha-config-voice-assistants-assistants")
 export class HaConfigVoiceAssistantsAssistants extends LitElement {
@@ -13,51 +20,82 @@ export class HaConfigVoiceAssistantsAssistants extends LitElement {
 
   @property({ attribute: false }) public cloudStatus?: CloudStatus;
 
-  @property({ type: Boolean }) public narrow = false;
+  @property({ attribute: false }) public exposedEntities?: Record<
+    string,
+    ExposeEntitySettings
+  >;
 
-  private _historyBack = new URLSearchParams(window.location.search).has(
-    "historyBack"
-  );
+  @property({ attribute: "is-wide", type: Boolean }) public isWide = false;
+
+  @property({ attribute: false }) public route!: Route;
 
   protected render() {
+    if (!this.hass) {
+      return html`<hass-loading-screen></hass-loading-screen>`;
+    }
+
     return html`
-      <hass-subpage
+      <hass-tabs-subpage
         .hass=${this.hass}
-        .narrow=${this.narrow}
-        .backPath=${this._historyBack ? undefined : "/config/assistants"}
-        .header=${this.hass.localize(
-          "ui.panel.config.voice_assistants.assistants.caption"
-        )}
+        back-path="/config"
+        .route=${this.route}
+        .tabs=${voiceAssistantTabs}
       >
         <div class="content">
           ${
             isComponentLoaded(this.hass.config, "assist_pipeline")
-              ? html`<assist-pref
-                  .hass=${this.hass}
-                  .cloudStatus=${this.cloudStatus}
-                ></assist-pref>`
+              ? html`
+                  <assist-pref
+                    .hass=${this.hass}
+                    .cloudStatus=${this.cloudStatus}
+                    .exposedEntities=${this.exposedEntities}
+                  ></assist-pref>
+                `
               : nothing
           }
           ${
             this.hass.auth.external?.config.hasAssistSettings
-              ? html`<assist-current-device-pref
-                  .hass=${this.hass}
-                ></assist-current-device-pref>`
+              ? html`
+                  <assist-current-device-pref
+                    .hass=${this.hass}
+                  ></assist-current-device-pref>
+                `
               : nothing
           }
+          ${
+            this.cloudStatus?.logged_in
+              ? html`
+                  <cloud-alexa-pref
+                    .hass=${this.hass}
+                    .exposedEntities=${this.exposedEntities}
+                    .cloudStatus=${this.cloudStatus}
+                  ></cloud-alexa-pref>
+                  <cloud-google-pref
+                    .hass=${this.hass}
+                    .exposedEntities=${this.exposedEntities}
+                    .cloudStatus=${this.cloudStatus}
+                  ></cloud-google-pref>
+                `
+              : html`<cloud-discover .hass=${this.hass}></cloud-discover>`
+          }
         </div>
-      </hass-subpage>
+      </hass-tabs-subpage>
     `;
   }
 
   static styles = css`
     .content {
-      padding: var(--ha-space-7) var(--ha-content-gutter) var(--ha-space-6);
+      padding: 28px var(--ha-content-gutter) 0;
+      max-width: var(--ha-content-width-narrow);
+      margin: 0 auto;
     }
     .content > * {
       display: block;
-      max-width: 600px;
-      margin: 0 auto var(--ha-space-6);
+      margin-bottom: 24px;
+    }
+    a {
+      text-decoration: none;
+      color: inherit;
     }
   `;
 }

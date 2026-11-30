@@ -20,6 +20,7 @@ import { apiContext, configContext } from "../data/context";
 import type { HomeAssistantConfig } from "../types";
 import "./chips/ha-assist-chip";
 import "./ha-svg-icon";
+import { isAISuggestionsEnabled } from "../data/assistant_mock";
 
 declare global {
   interface HASSDomEvents {
@@ -88,7 +89,7 @@ export class HaSuggestWithAIButton extends LitElement {
   render() {
     if (
       !this._aiPrefs ||
-      this._aiPrefs.enabled === false ||
+      !isAISuggestionsEnabled() ||
       !this._aiPrefs.gen_data_entity_id
     ) {
       return nothing;

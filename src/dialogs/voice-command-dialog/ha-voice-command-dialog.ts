@@ -24,7 +24,12 @@ import {
   getAssistPipeline,
   listAssistPipelines,
 } from "../../data/assist_pipeline";
-import { ASSISTANT_ENABLED_KEY } from "../../data/assistant_mock";
+import {
+  ASSISTANT_ENABLED_KEY,
+  ASSISTANT_MODEL_KEY,
+  ASSISTANT_NAME_KEY,
+} from "../../data/assistant_mock";
+import { HOME_ASSISTANT_AGENT } from "../../data/assistant_status";
 import {
   removeConversation,
   storeConversation,
@@ -66,7 +71,13 @@ export class HaVoiceCommandDialog extends LitElement {
 
   // Turning the assistant off closes the chat, in this tab and others.
   @storage({ key: ASSISTANT_ENABLED_KEY, state: true, subscribe: true })
-  private _assistantEnabled = true;
+  private _assistantEnabled = false;
+
+  @storage({ key: ASSISTANT_MODEL_KEY, state: true, subscribe: true })
+  private _assistantModel?: string;
+
+  @storage({ key: ASSISTANT_NAME_KEY, state: true, subscribe: true })
+  private _assistantName?: string;
 
   @state() private _pipelines?: AssistPipeline[];
 
@@ -138,7 +149,8 @@ export class HaVoiceCommandDialog extends LitElement {
         .headerTitle=${
           isHistory
             ? this.hass.localize("ui.dialogs.voice_command.history.title")
-            : this.hass.localize("ui.dialogs.voice_command.title")
+            : this._assistantName ||
+              this.hass.localize("ui.dialogs.voice_command.title")
         }
       >
         <ha-icon-button
@@ -221,6 +233,7 @@ export class HaVoiceCommandDialog extends LitElement {
         class=${hidden ? "hidden" : ""}
         .hass=${this.hass}
         .pipeline=${this._pipeline}
+        .agentId=${this._assistantModel ?? HOME_ASSISTANT_AGENT}
         .startListening=${this._startListening}
         .initialPrompt=${this._prompt}
         .submitInitialPrompt=${this._submitPrompt}

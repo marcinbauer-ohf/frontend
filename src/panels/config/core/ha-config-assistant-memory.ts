@@ -26,7 +26,7 @@ class HaConfigAssistantMemory extends LitElement {
   protected render() {
     return html`
       <hass-subpage
-        back-path="/config/assistants"
+        back-path="/config/ai"
         .hass=${this.hass}
         .narrow=${this.narrow}
         .header=${this.hass.localize("ui.panel.config.ai.assistant.memory_header")}

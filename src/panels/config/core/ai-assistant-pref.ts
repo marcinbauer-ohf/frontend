@@ -8,7 +8,6 @@ import type { PropertyValues } from "lit";
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators";
 import memoizeOne from "memoize-one";
-import { isComponentLoaded } from "../../../common/config/is_component_loaded";
 import { consume } from "../../../common/decorators/consume";
 import { storage } from "../../../common/decorators/storage";
 import type { HASSDomCurrentTargetEvent } from "../../../common/dom/fire_event";
@@ -22,24 +21,21 @@ import "../../../components/item/ha-list-item-base";
 import "../../../components/item/ha-list-item-button";
 import "../../../components/list/ha-grouped-list";
 import "../../../components/list/ha-list-base";
-import type { AssistPipeline } from "../../../data/assist_pipeline";
-import {
-  listAssistPipelines,
-  updateAssistPipeline,
-} from "../../../data/assist_pipeline";
 import type {
   AssistantMemory,
   AssistantSkill,
 } from "../../../data/assistant_mock";
 import {
   ASSISTANT_ENABLED_KEY,
+  ASSISTANT_INTRO_SEEN_KEY,
+  ASSISTANT_MODEL_KEY,
+  ASSISTANT_NAME_KEY,
   SAMPLE_MEMORIES,
   SAMPLE_SKILLS,
 } from "../../../data/assistant_mock";
 import {
-  assistantCloudServices,
+  assistantCloudDomain,
   engineDomain,
-  HOME_ASSISTANT_AGENT,
 } from "../../../data/assistant_status";
 import { manifestsContext } from "../../../data/context";
 import type { ExposeEntitySettings } from "../../../data/expose";
@@ -60,20 +56,16 @@ export class AIAssistantPref extends LitElement {
 
   @property({ attribute: false }) public hass!: HomeAssistant;
 
-  // ponytail: the chat has no agent setting of its own yet, so "Chat" edits the
-  // conversation agent of the preferred voice profile, which is what the chat
-  // runs through today. Point this at the assistant's own setting once core
-  // moves it off pipelines (vision 2.1).
-  @state() private _chatPipeline?: AssistPipeline | null;
-
-  // ponytail: stored in the browser only, as a mock. Core needs a real setting
-  // (and the chat needs to fall back to the built-in agent) for this to mean
-  // anything beyond this card.
+  // ponytail: the assistant's settings are one browser-only object for now:
+  // switch, name, model and instructions. Core will hold them as a single
+  // home-wide configuration, separate from the voice pipelines (vision 2.1).
   @storage({ key: ASSISTANT_ENABLED_KEY, state: true, subscribe: true })
-  private _enabled = true;
+  private _enabled = false;
 
-  // ponytail: personality is a browser-only mock too, until core has
-  // per-person assistant settings (vision: "A manner, not a character").
+  @storage({ key: ASSISTANT_NAME_KEY, state: true, subscribe: true })
+  private _name = "";
+
+  // Set once for the home (vision: "A manner, not a character").
   @storage({ key: "assistant-instructions", state: true, subscribe: true })
   private _instructions = "";
 
@@ -88,14 +80,15 @@ export class AIAssistantPref extends LitElement {
   @storage({ key: "assistant-skills", state: true, subscribe: true })
   private _skills: AssistantSkill[] = SAMPLE_SKILLS;
 
-  @state() private _saving = false;
-
-  // The AI switch is on but no model is picked yet.
+  // The AI switch is on but no model is picked yet. Nothing is picked for
+  // you: using a model can cost money, so it is always a choice.
   @state() private _aiPending = false;
 
-  // ponytail: remembers the model across AI off/on in this browser only.
-  @storage({ key: "assistant-ai-model", state: true, subscribe: true })
+  @storage({ key: ASSISTANT_MODEL_KEY, state: true, subscribe: true })
   private _aiModel?: string;
+
+  @storage({ key: ASSISTANT_INTRO_SEEN_KEY, state: true, subscribe: true })
+  private _introSeen = false;
 
   @state() private _exposeNew?: boolean;
 
@@ -113,7 +106,9 @@ export class AIAssistantPref extends LitElement {
 
   protected firstUpdated(changedProps: PropertyValues<this>) {
     super.firstUpdated(changedProps);
-    if (!this._enabled) {
+    // Introduce the assistant once, not every time this page opens.
+    if (!this._enabled && !this._introSeen) {
+      this._introSeen = true;
       showAssistantIntroDialog(this, {
         turnOn: () => {
           this._enabled = true;
@@ -123,15 +118,6 @@ export class AIAssistantPref extends LitElement {
     getExposeNewEntities(this.hass, "conversation").then((value) => {
       this._exposeNew = value.expose_new;
     });
-    if (isComponentLoaded(this.hass.config, "assist_pipeline")) {
-      listAssistPipelines(this.hass.callWS).then(
-        ({ pipelines, preferred_pipeline }) => {
-          this._chatPipeline =
-            pipelines.find((pipeline) => pipeline.id === preferred_pipeline) ??
-            null;
-        }
-      );
-    }
   }
 
   protected render() {
@@ -143,7 +129,7 @@ export class AIAssistantPref extends LitElement {
           </span>
           <span class="title-block">
             <span class="title">
-              ${this.hass.localize("ui.panel.config.ai.assistant.header")}
+              ${this._name || this.hass.localize("ui.panel.config.ai.assistant.header")}
             </span>
             <span class="subtitle">
               ${this.hass.localize(
@@ -166,27 +152,15 @@ export class AIAssistantPref extends LitElement {
   }
 
   private _renderSettings() {
-    const pipeline = this._chatPipeline;
     const aiOn = this._aiOn();
     return html`
-      ${pipeline ? this._renderStatus(pipeline, aiOn) : nothing}
+      ${this._renderStatus(aiOn)}
       <h2 class="subheader section" id="capabilities-header">
         ${this.hass.localize("ui.panel.config.ai.assistant.capabilities_header")}
       </h2>
       <ha-list-base class="capabilities" aria-labelledby="capabilities-header">
-        ${pipeline ? this._renderCapabilities(pipeline, aiOn) : nothing}
+        ${this._renderName()} ${this._renderCapabilities(aiOn)}
         ${aiOn ? this._renderAiExtras() : nothing}
-        <ha-list-item-button href="/config/voice-assistants/assistants">
-          <span slot="headline">
-            ${this.hass.localize("ui.panel.config.ai.assistant.voice_header")}
-          </span>
-          <span slot="supporting-text">
-            ${this.hass.localize(
-              "ui.panel.config.ai.assistant.voice_description"
-            )}
-          </span>
-          <ha-icon-next slot="end"></ha-icon-next>
-        </ha-list-item-button>
       </ha-list-base>
       <h2 class="subheader section" id="sharing-header">
         ${this.hass.localize("ui.panel.config.ai.assistant.sharing_header")}
@@ -230,7 +204,7 @@ export class AIAssistantPref extends LitElement {
           </span>
           <ha-icon-next slot="end"></ha-icon-next>
         </ha-list-item-button>
-        <ha-list-item-button href="/config/assistants/permissions">
+        <ha-list-item-button href="/config/ai/permissions">
           <span slot="headline">
             ${this.hass.localize(
               "ui.panel.config.ai.assistant.permissions.header"
@@ -249,41 +223,40 @@ export class AIAssistantPref extends LitElement {
 
   // A checklist to scan: what the assistant can do, and whether anything
   // leaves the house.
-  private _renderStatus(pipeline: AssistPipeline, aiOn: boolean) {
+  private _renderStatus(aiOn: boolean) {
     const localize = this.hass.localize;
     const name = (domain: string) =>
       domainToName(localize, domain, this._manifests?.[domain]);
-    const cloud = assistantCloudServices(
-      pipeline,
+    const model = aiOn ? this._aiModel : undefined;
+    const cloud = assistantCloudDomain(
+      model,
       this.hass.entities,
       this._manifests
     );
-    const engine = pipeline.conversation_engine;
     const exposed = this.exposedEntities
       ? this._exposedCount(this.exposedEntities)
       : 0;
-    const voiceOn = !!(pipeline.stt_engine && pipeline.tts_engine);
     // [checked, label, value, warn]: warn marks a "no" that deserves a
     // warning, not just a minus.
     const items: [boolean, string, string, boolean?][] = [
       [
-        !cloud.length,
+        !cloud,
         localize("ui.panel.config.ai.assistant.status.privacy_header"),
         localize(
-          cloud.length
+          cloud
             ? "ui.panel.config.ai.assistant.status.privacy_online"
             : "ui.panel.config.ai.assistant.status.privacy_local"
         ),
         true,
       ],
       [
-        aiOn && engine !== HOME_ASSISTANT_AGENT,
+        !!model,
         localize("ui.panel.config.ai.assistant.ai_header"),
         !aiOn
           ? localize("ui.panel.config.ai.assistant.status.off")
-          : engine === HOME_ASSISTANT_AGENT
-            ? localize("ui.panel.config.ai.assistant.status.no_model")
-            : name(engineDomain(this.hass.entities, engine)),
+          : model
+            ? name(engineDomain(this.hass.entities, model))
+            : localize("ui.panel.config.ai.assistant.status.no_model"),
       ],
       [
         aiOn && this._memories.length > 0,
@@ -293,15 +266,6 @@ export class AIAssistantPref extends LitElement {
               count: this._memories.length,
             })
           : localize("ui.panel.config.ai.assistant.status.off"),
-      ],
-      [
-        voiceOn,
-        localize("ui.panel.config.ai.assistant.voice_header"),
-        localize(
-          voiceOn
-            ? "ui.panel.config.ai.assistant.status.set_up"
-            : "ui.panel.config.ai.assistant.status.not_set_up"
-        ),
       ],
       [
         exposed > 0,
@@ -340,17 +304,27 @@ export class AIAssistantPref extends LitElement {
   }
 
   private _aiOn(): boolean {
-    return (
-      this._aiPending ||
-      (!!this._chatPipeline &&
-        this._chatPipeline.conversation_engine !== HOME_ASSISTANT_AGENT)
-    );
+    return this._aiPending || !!this._aiModel;
   }
 
-  // ponytail: the chat still runs on the preferred voice profile, so "AI
-  // model" swaps that profile's conversation agent and keeps local intents
-  // first. Core should hold this as the assistant's own setting (vision 2.1).
-  private _renderCapabilities(pipeline: AssistPipeline, aiOn: boolean) {
+  private _renderName() {
+    return html`
+      <ha-list-item-button @click=${this._editName}>
+        <span slot="headline">
+          ${this.hass.localize("ui.panel.config.ai.assistant.name_header")}
+        </span>
+        <span slot="supporting-text">
+          ${this._name || this.hass.localize("ui.panel.config.ai.assistant.header")}
+        </span>
+        <ha-icon-next slot="end"></ha-icon-next>
+      </ha-list-item-button>
+    `;
+  }
+
+  // ponytail: the model is a conversation agent because that is what the chat
+  // can send to today. Core plans to let people pick the AI integration's
+  // config entry directly, without creating an entity per model.
+  private _renderCapabilities(aiOn: boolean) {
     return html`
       <ha-list-item-button @click=${this._showBuiltIn}>
         <span slot="headline">
@@ -373,7 +347,6 @@ export class AIAssistantPref extends LitElement {
         <ha-switch
           slot="end"
           .checked=${aiOn}
-          .disabled=${this._saving}
           @change=${this._aiChanged}
         ></ha-switch>
       </ha-list-item-base>
@@ -391,13 +364,8 @@ export class AIAssistantPref extends LitElement {
               <div slot="end" class="picker">
                 <ha-conversation-agent-picker
                   .hass=${this.hass}
-                  .value=${
-                    pipeline.conversation_engine === HOME_ASSISTANT_AGENT
-                      ? this._aiModel
-                      : pipeline.conversation_engine
-                  }
-                  .language=${pipeline.conversation_language ?? pipeline.language}
-                  .disabled=${this._saving}
+                  .value=${this._aiModel}
+                  .language=${this.hass.config.language}
                   exclude-built-in
                   required
                   @value-changed=${this._modelChanged}
@@ -432,7 +400,7 @@ export class AIAssistantPref extends LitElement {
       <ha-list-item-button
         class="ai-child"
         style="--i: 2"
-        href="/config/assistants/memory"
+        href="/config/ai/memory"
       >
         <span slot="headline">
           ${this.hass.localize("ui.panel.config.ai.assistant.memory_header")}
@@ -448,7 +416,7 @@ export class AIAssistantPref extends LitElement {
       <ha-list-item-button
         class="ai-child"
         style="--i: 3"
-        href="/config/assistants/skills"
+        href="/config/ai/skills"
       >
         <span slot="headline">
           ${this.hass.localize("ui.panel.config.ai.assistant.skills_header")}
@@ -509,53 +477,38 @@ export class AIAssistantPref extends LitElement {
     this._enabled = ev.currentTarget.checked;
   }
 
-  private async _aiChanged(ev: HASSDomCurrentTargetEvent<HaSwitch>) {
-    const pipeline = this._chatPipeline;
-    if (!pipeline) {
-      return;
-    }
+  private _aiChanged(ev: HASSDomCurrentTargetEvent<HaSwitch>) {
     if (ev.currentTarget.checked) {
-      if (this._aiModel) {
-        await this._setEngine(this._aiModel);
-      } else {
-        // Wait for a model to be picked.
-        this._aiPending = true;
-      }
+      // Wait for a model to be picked.
+      this._aiPending = true;
       return;
     }
     this._aiPending = false;
-    if (pipeline.conversation_engine !== HOME_ASSISTANT_AGENT) {
-      this._aiModel = pipeline.conversation_engine;
-      await this._setEngine(HOME_ASSISTANT_AGENT);
-    }
+    this._aiModel = undefined;
   }
 
-  private async _modelChanged(ev: ValueChangedEvent<string | undefined>) {
+  private _modelChanged(ev: ValueChangedEvent<string | undefined>) {
     const engine = ev.detail.value;
-    if (!engine || engine === this._chatPipeline?.conversation_engine) {
+    if (!engine) {
       return;
     }
     this._aiModel = engine;
     this._aiPending = false;
-    await this._setEngine(engine);
   }
 
-  private async _setEngine(engine: string) {
-    const pipeline = this._chatPipeline;
-    if (!pipeline) {
-      return;
-    }
-    this._saving = true;
-    const { id, ...params } = pipeline;
-    try {
-      this._chatPipeline = await updateAssistPipeline(this.hass, id, {
-        ...params,
-        conversation_engine: engine,
-        // Built-in commands always answer first; the model handles the rest.
-        prefer_local_intents: true,
-      });
-    } finally {
-      this._saving = false;
+  private async _editName() {
+    const name = await showPromptDialog(this, {
+      title: this.hass.localize("ui.panel.config.ai.assistant.name_header"),
+      text: this.hass.localize("ui.panel.config.ai.assistant.name_dialog_text"),
+      inputLabel: this.hass.localize(
+        "ui.panel.config.ai.assistant.name_header"
+      ),
+      placeholder: this.hass.localize("ui.panel.config.ai.assistant.header"),
+      defaultValue: this._name,
+      confirmText: this.hass.localize("ui.common.save"),
+    });
+    if (name !== null) {
+      this._name = name.trim();
     }
   }
 

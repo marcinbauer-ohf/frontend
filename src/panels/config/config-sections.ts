@@ -15,7 +15,6 @@ import {
   mdiInformationOutline,
   mdiLabel,
   mdiLightningBolt,
-  mdiMessageStarOutline,
   mdiMapMarkerRadius,
   mdiMemory,
   mdiNetwork,
@@ -128,11 +127,10 @@ export const configSections: Record<string, PageNavigation[]> = {
   ],
   dashboard_2: [
     {
-      path: "/config/assistants",
-      translationKey: "assistants",
-      iconPath: mdiMessageStarOutline,
+      path: "/config/voice-assistants",
+      translationKey: "voice_assistants",
+      iconPath: mdiMicrophone,
       iconColor: "#3263C3",
-      core: true,
       adminOnly: true,
     },
     {

@@ -138,11 +138,12 @@ export class DialogVoiceAssistantPipelineDetail extends DirtyStateProviderMixin<
       "id" in this._params.pipeline &&
       !!this._params.pipeline.id;
 
-    const title = this.hass.localize(
-      isExistingPipeline
-        ? "ui.panel.config.voice_assistants.assistants.pipeline.detail.edit_assistant_title"
-        : "ui.panel.config.voice_assistants.assistants.pipeline.detail.add_assistant_title"
-    );
+    const title =
+      isExistingPipeline && this._params.pipeline?.name
+        ? this._params.pipeline.name
+        : this.hass.localize(
+            "ui.panel.config.voice_assistants.assistants.pipeline.detail.add_assistant_title"
+          );
 
     return html`
       <ha-dialog

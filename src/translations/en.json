@@ -2087,7 +2087,7 @@
           }
         },
         "privacy_local": "Private. Runs on your own hardware.",
-        "privacy_cloud": "Shares data with online services for {services}."
+        "privacy_cloud": "Shares what you type with {service}, an online service."
       },
       "generic": {
         "default_confirmation_title": "Are you sure?"
@@ -3265,10 +3265,6 @@
           "voice_assistants": {
             "main": "Voice",
             "secondary": "Manage your voice assistant"
-          },
-          "assistants": {
-            "main": "[%key:ui::panel::config::assistants::caption%]",
-            "secondary": "Chat, voice, and other voice assistants"
           },
           "ai": {
             "main": "[%key:ui::panel::config::ai::caption%]",
@@ -5827,7 +5823,9 @@
               "duplicate": {
                 "error_pipeline_not_found": "Pipeline not found",
                 "name": "{name} (Copy)"
-              }
+              },
+              "exposed_entities": "[%key:ui::panel::config::cloud::account::google::exposed_entities%]",
+              "start_conversation": "Start conversation"
             },
             "current_device": {
               "title": "This device",
@@ -5928,7 +5926,9 @@
               "header": "Share entities",
               "expose_to": "with {assistants}",
               "expose_entities": "Share {count} {count, plural,\n  one {entity}\n  other {entities}\n}"
-            }
+            },
+            "expose_new_entities": "Expose new entities",
+            "expose_new_entities_info": "Should new entities be exposed? Exposes supported devices that are not classified as security devices."
           },
           "satellite_wizard": {
             "title": "Voice satellite setup",
@@ -7789,7 +7789,9 @@
               "not_configured_text": "Before you can use Alexa, you need to activate the Home Assistant skill for Alexa in the Alexa app.",
               "link_learn_how_it_works": "[%key:ui::panel::config::cloud::account::remote::link_learn_how_it_works%]",
               "expose_new_entities": "[%key:ui::panel::config::cloud::account::google::expose_new_entities%]",
-              "expose_new_entities_info": "[%key:ui::panel::config::cloud::account::google::expose_new_entities_info%]"
+              "expose_new_entities_info": "[%key:ui::panel::config::cloud::account::google::expose_new_entities_info%]",
+              "exposed_entities": "[%key:ui::panel::config::cloud::account::google::exposed_entities%]",
+              "show_entities": "[%key:ui::panel::config::cloud::account::google::show_entities%]"
             },
             "google": {
               "title": "Google Home",
@@ -7810,7 +7812,9 @@
               "not_configured_text": "To start using Google Home, add the 'Home Assistant Link by Nabu Casa' service in the Google Home app on your smartphone.",
               "link_learn_how_it_works": "[%key:ui::panel::config::cloud::account::remote::link_learn_how_it_works%]",
               "expose_new_entities": "Share new devices automatically",
-              "expose_new_entities_info": "New supported devices are shared automatically, except security devices like locks and alarm panels."
+              "expose_new_entities_info": "New supported devices are shared automatically, except security devices like locks and alarm panels.",
+              "exposed_entities": "{number} {number, plural,\n  one {entity}\n  other {entities}\n} shared",
+              "show_entities": "Show entities"
             },
             "webhooks": {
               "title": "Webhooks",
@@ -10113,17 +10117,12 @@
           "intro": "Share anonymized information from your installation to help make Home Assistant better and help us convince manufacturers to add local control and privacy-focused features.",
           "download_device_info": "Preview device analytics"
         },
-        "assistants": {
-          "caption": "Assistants",
-          "other_voice_assistants": "Other voice assistants",
-          "other_voice_assistants_description": "Amazon Alexa and Google Assistant"
-        },
         "ai": {
           "caption": "AI",
-          "description": "Choose models for AI suggestions and connect other AI apps",
+          "description": "Set up the assistant, AI suggestions, and other AI apps",
           "assistant": {
             "header": "Assistant",
-            "about": "Say what you want in plain language, by chat or by voice. Home Assistant does a lot on its own, and more with voice hardware or an AI model.",
+            "about": "Ask about your home and get things done in plain language, in a chat next to what you're working on. Add an AI model to let it do more.",
             "permissions": {
               "header": "Permissions",
               "description": "Choose who can use the assistant, and how much",
@@ -10138,7 +10137,7 @@
             },
             "intro_dialog": {
               "title": "Meet your assistant",
-              "what": "Say what you want in plain language, by chat or by voice, and the assistant works out the rest.",
+              "what": "Say what you want in plain language, and the assistant works out the rest.",
               "control": {
                 "title": "Control your devices",
                 "example": "\"Turn off the kitchen lights\""
@@ -10246,15 +10245,15 @@
               "note": "You can also add your own sentences that run automations."
             },
             "capabilities_header": "Configuration",
+            "name_header": "Name",
+            "name_dialog_text": "What everyone in your home calls the assistant.",
             "sharing_header": "Sharing",
             "built_in_header": "Built-in commands",
             "built_in_description": "Control your devices and answer questions about your home, right here. Always on.",
             "ai_header": "AI features",
-            "ai_description": "Explain what happened, build automations, and get help, using an AI model. Built-in commands still answer first.",
+            "ai_description": "Explain what happened, build automations, and get help, using an AI model.",
             "model_header": "Model",
             "model_description": "Runs on your own hardware or with a cloud provider",
-            "voice_header": "Voice",
-            "voice_description": "Voice profiles and voice devices",
             "memory_header": "Memory",
             "memory_description": "{count, plural,\n  =0 {Nothing remembered yet}\n  one {Remembers # thing}\n  other {Remembers # things}\n}",
             "memory_intro": "The assistant remembers what you tell it, so you don't have to repeat yourself. Remove anything that's wrong or that you don't want it to keep.",
@@ -10275,21 +10274,16 @@
             "skill_instructions": "Instructions",
             "personality_header": "Personality",
             "personality_default": "Helpful, clear, and brief",
-            "personality_dialog_text": "Tell the assistant how to talk to you. It follows these instructions in every conversation.",
+            "personality_dialog_text": "Tell the assistant how to talk to everyone in your home. It follows these instructions in every conversation.",
             "personality_input": "Instructions",
             "personality_placeholder": "For example: Keep answers short and use a friendly tone.",
             "status": {
               "privacy_header": "Privacy",
               "privacy_local": "Local only",
               "privacy_online": "Uses online services",
-              "service_ai": "AI features",
-              "service_stt": "speech-to-text",
-              "service_tts": "text-to-speech",
               "off": "Off",
               "no_model": "No model",
-              "memory_count": "{count, plural,\n  =0 {Nothing yet}\n  one {# thing}\n  other {# things}\n}",
-              "set_up": "Set up",
-              "not_set_up": "Not set up"
+              "memory_count": "{count, plural,\n  =0 {Nothing yet}\n  one {# thing}\n  other {# things}\n}"
             }
           }
         },

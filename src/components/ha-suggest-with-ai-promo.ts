@@ -12,6 +12,7 @@ import type { HomeAssistant } from "../types";
 import "./ha-alert";
 import "./ha-button";
 import "./ha-svg-icon";
+import { isAISuggestionsEnabled } from "../data/assistant_mock";
 
 declare global {
   interface HASSDomEvents {
@@ -57,7 +58,7 @@ export class HaSuggestWithAIPromo extends LitElement {
     if (
       this._dismissed ||
       !this._aiPrefs ||
-      this._aiPrefs.enabled === false ||
+      !isAISuggestionsEnabled() ||
       this._aiPrefs.gen_data_entity_id
     ) {
       return nothing;
