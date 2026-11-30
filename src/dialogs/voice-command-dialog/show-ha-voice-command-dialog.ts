@@ -1,11 +1,10 @@
 import { fireEvent } from "../../common/dom/fire_event";
 import { isAssistantEnabled } from "../../data/assistant_mock";
 import type { HomeAssistant } from "../../types";
-import { closeDialog } from "../make-dialog-manager";
 
 const loadVoiceCommandDialog = () => import("./ha-voice-command-dialog");
 
-const VOICE_COMMAND_DIALOG_TAG = "ha-voice-command-dialog";
+export const VOICE_COMMAND_DIALOG_TAG = "ha-voice-command-dialog";
 
 export interface VoiceCommandDialogParams {
   pipeline_id: "last_used" | "preferred" | string;
@@ -14,12 +13,17 @@ export interface VoiceCommandDialogParams {
   submit?: boolean;
 }
 
+// A concrete pipeline id means a voice pipeline's own chat, which works
+// whether or not the assistant is on.
+export const isPipelineChat = (pipelineId: string): boolean =>
+  pipelineId !== "last_used" && pipelineId !== "preferred";
+
 export const showVoiceCommandDialog = (
   element: HTMLElement,
   hass: HomeAssistant,
   dialogParams: VoiceCommandDialogParams
 ): void => {
-  if (!isAssistantEnabled()) {
+  if (!isAssistantEnabled() && !isPipelineChat(dialogParams.pipeline_id)) {
     return;
   }
   if (hass.auth.external?.config.hasAssist) {
@@ -44,8 +48,4 @@ export const showVoiceCommandDialog = (
       submit: dialogParams.submit ?? false,
     },
   });
-};
-
-export const closeVoiceCommandDialog = (): void => {
-  closeDialog(VOICE_COMMAND_DIALOG_TAG);
 };

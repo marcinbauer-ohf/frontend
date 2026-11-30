@@ -7,6 +7,8 @@ describe("showVoiceCommandDialog", () => {
 
   beforeEach(() => {
     element = document.createElement("div");
+    // The assistant is off by default; these cover opening it.
+    window.localStorage.setItem("assistant-enabled", "true");
   });
 
   it("passes an initial prompt to the web dialog", () => {

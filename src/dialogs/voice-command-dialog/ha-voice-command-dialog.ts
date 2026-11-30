@@ -38,6 +38,7 @@ import {
 import { haStyleDialog } from "../../resources/styles";
 import type { HomeAssistant } from "../../types";
 import type { VoiceCommandDialogParams } from "./show-ha-voice-command-dialog";
+import { isPipelineChat } from "./show-ha-voice-command-dialog";
 
 type AssistDialogView = "chat" | "history";
 
@@ -79,6 +80,10 @@ export class HaVoiceCommandDialog extends LitElement {
   @storage({ key: ASSISTANT_NAME_KEY, state: true, subscribe: true })
   private _assistantName?: string;
 
+  // Opened for one voice pipeline (its "Start conversation" item, or an
+  // action that names it): chat with that pipeline, not the assistant.
+  @state() private _pipelineChat = false;
+
   @state() private _pipelines?: AssistPipeline[];
 
   @state() private _preferredPipeline?: string;
@@ -96,6 +101,7 @@ export class HaVoiceCommandDialog extends LitElement {
   private _currentConversationStoreId?: string;
 
   public async showDialog(params: VoiceCommandDialogParams): Promise<void> {
+    this._pipelineChat = isPipelineChat(params.pipeline_id);
     await this._loadPipelines();
     const pipelinesIds = this._pipelines?.map((pipeline) => pipeline.id) || [];
     if (
@@ -233,7 +239,11 @@ export class HaVoiceCommandDialog extends LitElement {
         class=${hidden ? "hidden" : ""}
         .hass=${this.hass}
         .pipeline=${this._pipeline}
-        .agentId=${this._assistantModel ?? HOME_ASSISTANT_AGENT}
+        .agentId=${
+          this._pipelineChat
+            ? undefined
+            : (this._assistantModel ?? HOME_ASSISTANT_AGENT)
+        }
         .startListening=${this._startListening}
         .initialPrompt=${this._prompt}
         .submitInitialPrompt=${this._submitPrompt}
@@ -243,7 +253,11 @@ export class HaVoiceCommandDialog extends LitElement {
   }
 
   protected willUpdate(changedProperties: PropertyValues): void {
-    if (changedProperties.has("_assistantEnabled") && !this._assistantEnabled) {
+    if (
+      changedProperties.get("_assistantEnabled") === true &&
+      !this._assistantEnabled &&
+      !this._pipelineChat
+    ) {
       this.closeDialog();
     }
     if (

@@ -5751,8 +5751,6 @@
               "subtitle": "Home Assistant",
               "intro": "Voice is the built-in assistant that lets you talk to your home.",
               "agents": "Voice profiles",
-              "agents_intro_title": "Meet voice profiles",
-              "agents_intro": "Voice supports multiple voice profiles. Each profile has its own conversation agent, voice, and language. Pick one for each voice device.",
               "no_agents": "You don’t have any voice profiles yet",
               "add_assistant": "Create voice profile",
               "expose_new_entities": "Share new devices automatically",
@@ -7775,7 +7773,6 @@
             },
             "alexa": {
               "title": "Alexa",
-              "company": "Amazon",
               "info": "With the Alexa integration for Home Assistant Link you'll be able to control all your Home Assistant devices via any Alexa-enabled device.",
               "enable_ha_skill": "Enable the Home Assistant skill for Alexa",
               "config_documentation": "Configuration documentation",
@@ -7795,7 +7792,6 @@
             },
             "google": {
               "title": "Google Home",
-              "company": "Google",
               "info": "With the Google Home integration for Home Assistant Link, you'll be able to control all your Home Assistant devices via any Google Home-enabled device.",
               "http_use_ssl_warning_title": "Local communication unavailable",
               "http_use_ssl_warning_text": "Google devices will not be able to talk locally with Home Assistant, because you have configured an SSL certificate for your HTTP integration.",

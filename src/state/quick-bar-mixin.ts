@@ -12,8 +12,9 @@ import {
   showQuickBar,
 } from "../dialogs/quick-bar/show-dialog-quick-bar";
 import { showShortcutsDialog } from "../dialogs/shortcuts/show-shortcuts-dialog";
+import { closeDialog } from "../dialogs/make-dialog-manager";
 import {
-  closeVoiceCommandDialog,
+  VOICE_COMMAND_DIALOG_TAG,
   showVoiceCommandDialog,
 } from "../dialogs/voice-command-dialog/show-ha-voice-command-dialog";
 import type { Constructor, HomeAssistant } from "../types";
@@ -167,7 +168,7 @@ export default <T extends Constructor<HassElement>>(superClass: T) =>
 
       // The same key closes it again, like $mod+k does for the quick bar.
       if (this._assistOpen) {
-        closeVoiceCommandDialog();
+        closeDialog(VOICE_COMMAND_DIALOG_TAG);
         return;
       }
 
