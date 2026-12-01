@@ -7,14 +7,9 @@
     <%= renderTemplate("_style_base.html.template") %>
     <style>
       html {
-        background-color: var(--primary-background-color, #fafafa);
+        background: #0a3558 url("/static/images/auth-background.webp") center /
+          cover no-repeat fixed;
         color: var(--primary-text-color, #212121);
-      }
-      @media (prefers-color-scheme: dark) {
-        html {
-          background-color: var(--primary-background-color, #111111);
-          color: var(--primary-text-color, #e1e1e1);
-        }
       }
       body {
         box-sizing: border-box;
@@ -28,9 +23,9 @@
         max-width: 400px;
         margin: 0 auto;
         padding: var(--safe-area-inset-top, 0px)
-          calc(16px + var(--safe-area-inset-right, 0px))
+          calc(var(--ha-space-5, 20px) + var(--safe-area-inset-right, 0px))
           var(--safe-area-inset-bottom, 0px)
-          calc(16px + var(--safe-area-inset-left, 0px));
+          calc(var(--ha-space-5, 20px) + var(--safe-area-inset-left, 0px));
         box-sizing: content-box;
       }
 
@@ -38,12 +33,12 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        margin-bottom: 32px;
+        margin-bottom: 16px;
       }
 
       .header img {
-        height: 56px;
-        width: 56px;
+        height: 72px;
+        width: 72px;
       }
     </style>
   </head>

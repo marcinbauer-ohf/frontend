@@ -1,13 +1,15 @@
 /* eslint-disable lit/prefer-static-styles */
-import { mdiOpenInNew } from "@mdi/js";
+import { mdiHelpCircleOutline, mdiOpenInNew } from "@mdi/js";
 import type { PropertyValues } from "lit";
 import { html, LitElement, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators";
 import punycode from "punycode";
 import { applyThemesOnElement } from "../common/dom/apply_themes_on_element";
+import { listenMediaQuery } from "../common/dom/media_query";
 import { extractSearchParamsObject } from "../common/url/search-params";
 import "../components/ha-alert";
 import "../components/ha-button";
+import "../components/ha-icon-button";
 import "../components/ha-svg-icon";
 import type { AuthProvider, AuthUrlSearchParams } from "../data/auth";
 import { fetchAuthProviders } from "../data/auth";
@@ -50,6 +52,10 @@ export class HaAuthorize extends provideLiteI18nMixin(
   @state() private _ownInstance = false;
 
   @state() private _error?: string;
+
+  @state() private _narrow = false;
+
+  private _unsubNarrow?: () => void;
 
   constructor() {
     super();
@@ -109,51 +115,37 @@ export class HaAuthorize extends provideLiteI18nMixin(
           font-size: var(--ha-font-size-m);
           line-height: var(--ha-line-height-normal);
         }
-        .card-content {
-          background: var(
-            --ha-card-background,
-            var(--card-background-color, white)
-          );
-          box-shadow: var(--ha-card-box-shadow, none);
-          box-sizing: border-box;
-          border-radius: var(
-            --ha-card-border-radius,
-            var(--ha-border-radius-lg)
-          );
-          border-width: var(--ha-card-border-width, 1px);
-          border-style: solid;
-          border-color: var(
-            --ha-card-border-color,
-            var(--divider-color, #e0e0e0)
-          );
-          color: var(--primary-text-color);
-          position: relative;
-          padding: 16px;
-        }
-        .action {
-          margin: 16px 0 8px;
-          display: flex;
-          width: 100%;
-          max-width: 336px;
-          justify-content: center;
-        }
-        .space-between {
-          justify-content: space-between;
+        /* Text outside the card sits on the dark background in both modes. */
+        .card-content,
+        .footer {
+          color: var(--ha-color-neutral-90);
+          --wa-color-neutral-on-normal: var(--ha-color-neutral-90);
         }
         .footer {
-          padding-top: 8px;
+          position: fixed;
+          top: calc(var(--ha-space-5) + var(--safe-area-inset-top, 0px));
+          inset-inline-end: calc(
+            var(--ha-space-5) + var(--safe-area-inset-right, 0px)
+          );
           display: flex;
-          justify-content: space-between;
           align-items: center;
+          gap: var(--ha-space-2);
+        }
+        @media (min-width: 600px) {
+          .footer {
+            top: auto;
+            bottom: var(--ha-space-5);
+            inset-inline-end: var(--ha-space-5);
+          }
         }
         .footer ha-svg-icon {
           --mdc-icon-size: var(--ha-space-5);
         }
         h1 {
           font-size: var(--ha-font-size-3xl);
-          font-weight: var(--ha-font-weight-normal);
-          margin-top: 16px;
-          margin-bottom: 16px;
+          font-weight: var(--ha-font-weight-bold);
+          margin-top: 0;
+          margin-bottom: var(--ha-space-8);
         }
       </style>
 
@@ -214,27 +206,51 @@ export class HaAuthorize extends provideLiteI18nMixin(
       <div class="footer">
         <ha-language-picker
           .value=${this.language}
-          .label=${""}
-          button-style
+          .label=${this._narrow ? undefined : ""}
+          .buttonStyle=${!this._narrow}
+          .iconButton=${this._narrow}
           native-name
           @value-changed=${this._languageChanged}
         ></ha-language-picker>
-        <ha-button
-          appearance="plain"
-          variant="neutral"
-          href="https://www.home-assistant.io/docs/authentication/"
-          target="_blank"
-          rel="noreferrer noopener"
-        >
-          ${this.localize("ui.panel.page-authorize.help")}
-          <ha-svg-icon slot="end" .path=${mdiOpenInNew}></ha-svg-icon>
-        </ha-button>
+        ${
+          this._narrow
+            ? html`<ha-icon-button
+                .path=${mdiHelpCircleOutline}
+                .label=${this.localize("ui.panel.page-authorize.help")}
+                href="https://www.home-assistant.io/docs/authentication/"
+                target="_blank"
+                rel="noreferrer noopener"
+              ></ha-icon-button>`
+            : html`<ha-button
+                appearance="plain"
+                variant="neutral"
+                href="https://www.home-assistant.io/docs/authentication/"
+                target="_blank"
+                rel="noreferrer noopener"
+              >
+                ${this.localize("ui.panel.page-authorize.help")}
+                <ha-svg-icon slot="end" .path=${mdiOpenInNew}></ha-svg-icon>
+              </ha-button>`
+        }
       </div>
     `;
   }
 
   createRenderRoot() {
     return this;
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    this._unsubNarrow = listenMediaQuery("(max-width: 599px)", (matches) => {
+      this._narrow = matches;
+    });
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this._unsubNarrow?.();
+    this._unsubNarrow = undefined;
   }
 
   protected firstUpdated(changedProps: PropertyValues<this>) {
@@ -280,13 +296,6 @@ export class HaAuthorize extends provideLiteI18nMixin(
         undefined,
         true
       );
-    }
-
-    if (
-      window.innerWidth > 450 &&
-      !matchMedia("(prefers-reduced-motion)").matches
-    ) {
-      import("../resources/particles");
     }
 
     // If we are logging into the instance that is hosting this auth form

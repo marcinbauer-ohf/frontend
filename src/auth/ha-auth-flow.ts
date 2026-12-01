@@ -119,15 +119,20 @@ export class HaAuthFlow extends LitElement {
         }
         form {
           text-align: center;
-          max-width: 336px;
           width: 100%;
+        }
+        .card {
+          background: var(--card-background-color);
+          color: var(--primary-text-color);
+          border-radius: var(--ha-border-radius-3xl);
+          padding: var(--ha-space-5);
+          text-align: start;
         }
         ha-auth-form {
           display: block;
-          margin-top: 16px;
         }
         .action {
-          margin-top: var(--ha-space-5);
+          margin: var(--ha-space-4) 0;
         }
         .action ha-button {
           width: 100%;
@@ -185,38 +190,46 @@ export class HaAuthFlow extends LitElement {
         }
 
         return html`
-          ${this._renderStep(this.step)}
-          <div class="action">
-            <ha-button
-              @click=${this._handleSubmit}
-              .loading=${this._submitting}
-            >
-              ${
-                this.step.type === "form"
-                  ? this._localize("ui.panel.page-authorize.form.next")
-                  : this._localize("ui.panel.page-authorize.form.start_over")
-              }
-            </ha-button>
+          ${this.step.type === "form" ? this._renderHeader(this.step) : nothing}
+          <div class="card">
+            ${this._renderStep(this.step)}
+            <div class="action">
+              <ha-button
+                @click=${this._handleSubmit}
+                .loading=${this._submitting}
+              >
+                ${
+                  this.step.type === "form"
+                    ? this._localize("ui.panel.page-authorize.form.next")
+                    : this._localize("ui.panel.page-authorize.form.start_over")
+                }
+              </ha-button>
+            </div>
+            ${this.step.type === "form" ? this._renderOptions(this.step) : nothing}
           </div>
         `;
       case "error":
         return html`
-          <ha-alert alert-type="error">
-            ${this._localize("ui.panel.page-authorize.form.error", {
-              error: this._errorMessage,
-            })}
-          </ha-alert>
-          <div class="action">
-            <ha-button @click=${this._startOver}>
-              ${this._localize("ui.panel.page-authorize.form.start_over")}
-            </ha-button>
+          <div class="card">
+            <ha-alert alert-type="error">
+              ${this._localize("ui.panel.page-authorize.form.error", {
+                error: this._errorMessage,
+              })}
+            </ha-alert>
+            <div class="action">
+              <ha-button @click=${this._startOver}>
+                ${this._localize("ui.panel.page-authorize.form.start_over")}
+              </ha-button>
+            </div>
           </div>
         `;
       case "loading":
         return html`
-          <ha-alert alert-type="info">
-            ${this._localize("ui.panel.page-authorize.form.working")}
-          </ha-alert>
+          <div class="card">
+            <ha-alert alert-type="info">
+              ${this._localize("ui.panel.page-authorize.form.working")}
+            </ha-alert>
+          </div>
         `;
       default:
         return nothing;
@@ -233,54 +246,61 @@ export class HaAuthFlow extends LitElement {
           )}
         `;
       case "form":
-        return html`
-          <h1>
-            ${
-              !["select_mfa_module", "mfa"].includes(step.step_id)
-                ? this._localize("ui.panel.page-authorize.welcome_home")
-                : this._localize("ui.panel.page-authorize.just_checking")
-            }
-          </h1>
-          ${this._computeStepDescription(step)}
-          ${keyed(
-            step.step_id,
-            html`<ha-auth-form
-              .data=${this._stepData!}
-              .schema=${autocompleteLoginFields(step.data_schema)}
-              .error=${step.errors ?? undefined}
-              .disabled=${this._submitting}
-              .computeLabel=${this._computeLabelCallback(step)}
-              .computeError=${this._computeErrorCallback(step)}
-              @value-changed=${this._stepDataChanged}
-            ></ha-auth-form>`
-          )}
-
-          <div class="space-between">
-            ${
-              this.clientId === genClientId() &&
-              !["select_mfa_module", "mfa"].includes(step.step_id)
-                ? html`
-                    <ha-checkbox
-                      .checked=${this._storeToken}
-                      @change=${this._storeTokenChanged}
-                    >
-                      ${this._localize("ui.panel.page-authorize.store_token")}
-                    </ha-checkbox>
-                  `
-                : ""
-            }
-            <a
-              class="forgot-password"
-              href="https://www.home-assistant.io/docs/locked_out/#forgot-password"
-              target="_blank"
-              rel="noreferrer noopener"
-              >${this._localize("ui.panel.page-authorize.forgot_password")}</a
-            >
-          </div>
-        `;
+        return keyed(
+          step.step_id,
+          html`<ha-auth-form
+            .data=${this._stepData!}
+            .schema=${autocompleteLoginFields(step.data_schema)}
+            .error=${step.errors ?? undefined}
+            .disabled=${this._submitting}
+            .computeLabel=${this._computeLabelCallback(step)}
+            .computeError=${this._computeErrorCallback(step)}
+            @value-changed=${this._stepDataChanged}
+          ></ha-auth-form>`
+        );
       default:
         return nothing;
     }
+  }
+
+  private _renderHeader(step: DataEntryFlowStepForm) {
+    return html`
+      <h1>
+        ${
+          !["select_mfa_module", "mfa"].includes(step.step_id)
+            ? this._localize("ui.panel.page-authorize.welcome_home")
+            : this._localize("ui.panel.page-authorize.just_checking")
+        }
+      </h1>
+      ${this._computeStepDescription(step)}
+    `;
+  }
+
+  private _renderOptions(step: DataEntryFlowStepForm) {
+    return html`
+      <div class="space-between">
+        ${
+          this.clientId === genClientId() &&
+          !["select_mfa_module", "mfa"].includes(step.step_id)
+            ? html`
+                <ha-checkbox
+                  .checked=${this._storeToken}
+                  @change=${this._storeTokenChanged}
+                >
+                  ${this._localize("ui.panel.page-authorize.store_token")}
+                </ha-checkbox>
+              `
+            : ""
+        }
+        <a
+          class="forgot-password"
+          href="https://www.home-assistant.io/docs/locked_out/#forgot-password"
+          target="_blank"
+          rel="noreferrer noopener"
+          >${this._localize("ui.panel.page-authorize.forgot_password")}</a
+        >
+      </div>
+    `;
   }
 
   private _storeTokenChanged(e: CustomEvent<HTMLInputElement>) {

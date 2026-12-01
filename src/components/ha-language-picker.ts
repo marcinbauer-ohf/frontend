@@ -1,5 +1,5 @@
 import type { ContextType } from "@lit/context";
-import { mdiMenuDown } from "@mdi/js";
+import { mdiMenuDown, mdiTranslate } from "@mdi/js";
 import type { PropertyValues } from "lit";
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, property, query, state } from "lit/decorators";
@@ -13,6 +13,7 @@ import type { FrontendLocaleData } from "../data/translation";
 import { translationMetadata } from "../resources/translations-metadata";
 import type { ValueChangedEvent } from "../types";
 import "./ha-button";
+import "./ha-icon-button";
 import "./ha-generic-picker";
 import type { HaGenericPicker } from "./ha-generic-picker";
 import type { PickerComboBoxItem } from "./ha-picker-combo-box";
@@ -106,6 +107,10 @@ export class HaLanguagePicker extends LitElement {
   @property({ type: Boolean, attribute: "button-style" })
   public buttonStyle = false;
 
+  /** Show only a translate icon button instead of a field. */
+  @property({ type: Boolean, attribute: "icon-button" })
+  public iconButton = false;
+
   @property({ attribute: "no-sort", type: Boolean }) public noSort = false;
 
   @state()
@@ -172,18 +177,26 @@ export class HaLanguagePicker extends LitElement {
         hide-clear-icon
       >
         ${
-          this.buttonStyle
-            ? html`<ha-button
+          this.iconButton
+            ? html`<ha-icon-button
                 slot="field"
                 .disabled=${this.disabled}
+                .path=${mdiTranslate}
+                .label=${label}
                 @click=${this._openPicker}
-                appearance="plain"
-                variant="neutral"
-              >
-                ${this._getLanguageName(value)}
-                <ha-svg-icon slot="end" .path=${mdiMenuDown}></ha-svg-icon>
-              </ha-button>`
-            : nothing
+              ></ha-icon-button>`
+            : this.buttonStyle
+              ? html`<ha-button
+                  slot="field"
+                  .disabled=${this.disabled}
+                  @click=${this._openPicker}
+                  appearance="plain"
+                  variant="neutral"
+                >
+                  ${this._getLanguageName(value)}
+                  <ha-svg-icon slot="end" .path=${mdiMenuDown}></ha-svg-icon>
+                </ha-button>`
+              : nothing
         }
       </ha-generic-picker>
     `;
