@@ -87,8 +87,12 @@ export class HaDialogHeader extends LitElement {
           min-height: var(--ha-space-12);
           min-width: 0;
           overflow: hidden;
-          text-overflow: ellipsis;
           white-space: var(--ha-dialog-header-white-space, nowrap);
+        }
+        .header-title,
+        .header-subtitle {
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
         .header-title {
           height: var(
