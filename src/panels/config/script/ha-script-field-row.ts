@@ -456,7 +456,8 @@ export default class HaScriptFieldRow extends LitElement {
       editNote: this._editNote,
     } satisfies ScriptFieldSidebarConfig);
 
-    if (this.narrow) {
+    // Refreshing an open sidebar must not scroll the user back to the row
+    if (this.narrow && !fieldValue) {
       window.setTimeout(() => {
         scrollRowIntoView(this);
       }, 180); // duration of transition of added padding for bottom sheet

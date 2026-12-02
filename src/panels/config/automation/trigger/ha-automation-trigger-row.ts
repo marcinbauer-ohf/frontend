@@ -852,6 +852,8 @@ export default class HaAutomationTriggerRow extends LitElement {
   }
 
   public openSidebar(trigger?: Trigger): void {
+    // Read before the event: the editor closes the previous sidebar, this one included
+    const wasSelected = this._selected;
     trigger = trigger || this.trigger;
     fireEvent(this, "open-sidebar", {
       type: "trigger",
@@ -898,7 +900,8 @@ export default class HaAutomationTriggerRow extends LitElement {
     } satisfies TriggerSidebarConfig);
     this._selected = true;
 
-    if (this.narrow) {
+    // Refreshing an open sidebar must not scroll the user back to the row
+    if (this.narrow && !wasSelected) {
       window.setTimeout(() => {
         scrollRowIntoView(this);
       }, 180);

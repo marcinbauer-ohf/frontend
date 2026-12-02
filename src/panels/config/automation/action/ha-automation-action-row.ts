@@ -1276,6 +1276,8 @@ export default class HaAutomationActionRow extends LitElement {
   }
 
   public openSidebar(action?: Action): void {
+    // Read before the event: the editor closes the previous sidebar, this one included
+    const wasSelected = this._selected;
     const sidebarAction = action ?? this.action;
     this._sidebarAction = sidebarAction;
     const actionType = getAutomationActionType(sidebarAction);
@@ -1326,7 +1328,8 @@ export default class HaAutomationActionRow extends LitElement {
     this._selected = true;
     this._collapsed = false;
 
-    if (this.narrow) {
+    // Refreshing an open sidebar must not scroll the user back to the row
+    if (this.narrow && !wasSelected) {
       window.setTimeout(() => {
         scrollRowIntoView(this);
       }, 180); // duration of transition of added padding for bottom sheet
