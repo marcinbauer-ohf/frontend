@@ -1966,9 +1966,9 @@
       "voice_command": {
         "off": {
           "ask_admin": "Ask an administrator to turn it on.",
-          "voice": "Voice is now only for speaking, to your voice devices and your phone.",
-          "set_up_voice": "Set up Voice"
+          "voice": "Voice is now only for speaking, to your voice devices and your phone."
         },
+        "voice_settings": "Voice settings",
         "title": "Assist agent",
         "did_not_hear": "Home Assistant did not hear anything",
         "did_not_understand": "Didn't quite get that",
@@ -10161,8 +10161,8 @@
           "description": "Set up the Assist agent, AI features, and other AI apps",
           "assistant": {
             "about": "Ask about your home and get things done in plain language, in a chat next to what you're working on. It runs on an AI model you choose, on your own hardware or with a cloud provider.",
-            "voice_pointer": "To talk to voice devices or your phone, {voice_link}.",
-            "voice_link": "set up Voice",
+            "voice_pointer": "To talk to voice devices or your phone, see {voice_link}.",
+            "voice_link": "Voice settings",
             "permissions": {
               "header": "Permissions",
               "description": "Choose who can use the Assist agent, and how much",

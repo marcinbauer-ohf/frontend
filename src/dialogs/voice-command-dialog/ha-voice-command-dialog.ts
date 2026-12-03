@@ -211,6 +211,19 @@ export class HaVoiceCommandDialog extends LitElement {
                   @assist-select-conversation=${this._handleSelectConversation}
                   @assist-delete-conversation=${this._handleDeleteConversation}
                 ></ha-assist-chat-history>
+                ${
+                  this.hass.user?.is_admin
+                    ? html`<p class="history-footer">
+                        <a
+                          href="/config/voice-assistants"
+                          @click=${this._setUpVoice}
+                          >${this.hass.localize(
+                            "ui.dialogs.voice_command.voice_settings"
+                          )}</a
+                        >
+                      </p>`
+                    : nothing
+                }
               `
             : nothing
         }
@@ -272,7 +285,7 @@ export class HaVoiceCommandDialog extends LitElement {
                   href="/config/voice-assistants"
                   @click=${this._setUpVoice}
                   >${this.hass.localize(
-                    "ui.dialogs.voice_command.off.set_up_voice"
+                    "ui.dialogs.voice_command.voice_settings"
                   )}</a
                 >`
               : nothing
@@ -508,6 +521,13 @@ export class HaVoiceCommandDialog extends LitElement {
           color: var(--ha-color-primary-60, var(--primary-color));
         }
         .intro p.voice {
+          font-size: var(--ha-font-size-s);
+        }
+        .history-footer {
+          flex-shrink: 0;
+          margin: 0;
+          padding: var(--ha-space-3) var(--ha-space-4);
+          border-top: 1px solid var(--divider-color);
           font-size: var(--ha-font-size-s);
         }
         .header-actions {
