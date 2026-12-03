@@ -42,6 +42,8 @@ import {
 import { manifestsContext } from "../../../data/context";
 import type { DomainManifestLookup } from "../../../data/integration";
 import { domainToName } from "../../../data/integration";
+import type { LLMApi } from "../../../data/llm";
+import { fetchLLMApis } from "../../../data/llm";
 import { showFormDialog } from "../../../dialogs/form/show-form-dialog";
 import type { FormDialogData } from "../../../dialogs/form/show-form-dialog";
 import { showPromptDialog } from "../../../dialogs/generic/show-dialog-box";
@@ -79,6 +81,14 @@ export class AIAssistantPref extends LitElement {
   @storage({ key: ASSISTANT_MODEL_SETTINGS_KEY, state: true, subscribe: true })
   private _modelSettings: Record<string, FormDialogData> = {};
 
+  // ponytail: browser-only like the rest. Core's conversation agents pick
+  // their APIs per integration (llm_hass_api); the Assist agent needs one
+  // home-wide setting. Unset means device control only.
+  @storage({ key: "assistant-tools", state: true, subscribe: true })
+  private _tools?: string[];
+
+  @state() private _apis?: LLMApi[];
+
   @storage({ key: ASSISTANT_INTRO_SEEN_KEY, state: true, subscribe: true })
   private _introSeen = false;
 
@@ -107,6 +117,9 @@ export class AIAssistantPref extends LitElement {
   protected firstUpdated(changedProps: PropertyValues<this>) {
     super.firstUpdated(changedProps);
     this._highlight();
+    fetchLLMApis(this.hass).then((apis) => {
+      this._apis = apis;
+    });
     // Introduce the assistant once, not every time this page opens.
     if (!this._enabled && !this._introSeen) {
       this._introSeen = true;
@@ -257,7 +270,26 @@ export class AIAssistantPref extends LitElement {
   }
 
   private _renderExtras() {
+    const tools = this._apis?.filter((api) =>
+      (this._tools ?? ["assist"]).includes(api.id)
+    );
     return html`
+      <ha-list-item-button
+        @click=${this._editTools}
+        .disabled=${!this._apis?.length}
+      >
+        <span slot="headline">
+          ${this.hass.localize("ui.panel.config.ai.assistant.tools_header")}
+        </span>
+        <span slot="supporting-text" class="clamp">
+          ${
+            tools?.length
+              ? tools.map((api) => api.name).join(", ")
+              : this.hass.localize("ui.panel.config.ai.assistant.tools_none")
+          }
+        </span>
+        <ha-icon-next slot="end"></ha-icon-next>
+      </ha-list-item-button>
       <ha-list-item-button @click=${this._editInstructions}>
         <span slot="headline">
           ${this.hass.localize("ui.panel.config.ai.assistant.personality_header")}
@@ -319,6 +351,35 @@ export class AIAssistantPref extends LitElement {
     });
     if (instructions !== null) {
       this._instructions = instructions.trim();
+    }
+  }
+
+  private async _editTools() {
+    const data = await showFormDialog(this, {
+      title: this.hass.localize("ui.panel.config.ai.assistant.tools_header"),
+      schema: [
+        {
+          name: "tools",
+          selector: {
+            select: {
+              multiple: true,
+              mode: "list",
+              options: this._apis!.map((api) => ({
+                value: api.id,
+                label: api.name,
+              })),
+            },
+          },
+        },
+      ],
+      data: { tools: this._tools ?? ["assist"] },
+      computeLabel: () => "",
+      computeHelper: () =>
+        this.hass.localize("ui.panel.config.ai.assistant.tools_helper"),
+      submitText: this.hass.localize("ui.common.save"),
+    });
+    if (data) {
+      this._tools = data.tools as string[];
     }
   }
 
