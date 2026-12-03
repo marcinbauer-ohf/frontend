@@ -2,7 +2,7 @@
   "panel": {
     "demo": "Demo",
     "apps": "Apps",
-    "assistant": "Assistant",
+    "assistant": "Assist agent",
     "energy": "Energy",
     "calendar": "Calendar",
     "config": "Settings",
@@ -1800,7 +1800,7 @@
         "error": "Fail!",
         "promo": {
           "title": "Name and tag faster",
-          "text": "Set up AI suggestions to help you create meaningful names and descriptions.",
+          "text": "Set up AI features to help you create meaningful names and descriptions.",
           "later": "Later",
           "setup": "Set up"
         }
@@ -1964,7 +1964,12 @@
         "nothing_found": "Nothing found!"
       },
       "voice_command": {
-        "title": "Assistant",
+        "off": {
+          "ask_admin": "Ask an administrator to turn it on.",
+          "voice": "Voice is now only for speaking, to your voice devices and your phone.",
+          "set_up_voice": "Set up Voice"
+        },
+        "title": "Assist agent",
         "did_not_hear": "Home Assistant did not hear anything",
         "did_not_understand": "Didn't quite get that",
         "found": "I found the following for you:",
@@ -1999,7 +2004,6 @@
         "send_text": "Send text",
         "start_listening": "Start listening",
         "new_conversation": "New conversation",
-        "open_in_full": "Open in full page",
         "open_settings": "Settings",
         "history": {
           "title": "Past conversations",
@@ -2087,7 +2091,9 @@
           }
         },
         "privacy_local": "Private. Runs on your own hardware.",
-        "privacy_cloud": "Shares what you type with {service}, an online service."
+        "no_model": "No model",
+        "manage_models": "Manage models",
+        "privacy_cloud": "Shares what you type with {service}."
       },
       "generic": {
         "default_confirmation_title": "Are you sure?"
@@ -2886,7 +2892,9 @@
         "message": "Message",
         "message_example": "Hello. How can I assist?",
         "message_placeholder": "Enter a sentence to speak.",
-        "play": "Play"
+        "play": "Play",
+        "error_loading": "Unable to load the voice sample. {error}",
+        "error_playing": "Unable to play the voice sample."
       },
       "update_backup": {
         "title": "Create backup?",
@@ -3004,8 +3012,8 @@
           "search_in_table": "to search in tables"
         },
         "assist": {
-          "title": "Assistant",
-          "open_assist": "open the assistant"
+          "title": "Assist agent",
+          "open_assist": "open the Assist agent"
         },
         "automation_script": {
           "title": "Automations / Scripts",
@@ -3031,6 +3039,33 @@
           "show_shortcuts": "show keyboard shortcuts",
           "toggle_yaml": "switch between visual and YAML editor"
         }
+      },
+      "assistant_intro": {
+        "title": "Meet your Assist agent",
+        "what": "Say what you want in plain language, and the Assist agent works out the rest.",
+        "control": {
+          "title": "Control your devices",
+          "example": "\"Turn off the kitchen lights\""
+        },
+        "ask": {
+          "title": "Ask about your home",
+          "example": "\"Is the garage door open?\""
+        },
+        "lists": {
+          "title": "Keep your lists",
+          "example": "\"Add milk to the shopping list\""
+        },
+        "help": {
+          "title": "Get help with Home Assistant",
+          "example": "\"How do I add a Zigbee device?\""
+        },
+        "explain": {
+          "title": "Explain what happened",
+          "example": "\"Why didn't the heating turn on?\""
+        },
+        "not_now": "Not now",
+        "turn_on": "Turn on Assist agent",
+        "set_up": "Set up Assist agent"
       }
     },
     "weekdays": {
@@ -3266,6 +3301,10 @@
             "main": "Voice",
             "secondary": "Manage your voice assistant"
           },
+          "smart_home_platforms": {
+            "main": "Other smart home platforms",
+            "secondary": "Share your devices with Alexa and Google Home"
+          },
           "ai": {
             "main": "[%key:ui::panel::config::ai::caption%]",
             "secondary": "[%key:ui::panel::config::ai::description%]"
@@ -3473,9 +3512,9 @@
           }
         },
         "ai_task": {
-          "header": "AI suggestions",
-          "enable_suggestions": "Enable AI suggestions",
-          "save_error": "Failed to save AI suggestions settings",
+          "header": "AI features",
+          "enable_suggestions": "Enable AI features",
+          "save_error": "Failed to save AI features settings",
           "add_integration": "Add AI integration",
           "description": "Home Assistant can use generative AI to help you with tasks. Look for the button with the {button} icon throughout Home Assistant to get suggestions. Select an AI task entity to use this feature.",
           "gen_data_header": "Data generation tasks",
@@ -5738,6 +5777,13 @@
             }
           }
         },
+        "smart_home_platforms": {
+          "homekit_on": "On · local, on your network",
+          "homekit_not_set_up": "Not set up",
+          "cloud_on": "On · {count} {count, plural,\n  one {entity}\n  other {entities}\n} · through Home Assistant Link",
+          "cloud_off": "Off · through Home Assistant Link",
+          "cloud_not_set_up": "Not set up · needs Home Assistant Link"
+        },
         "voice_assistants": {
           "assistants": {
             "caption": "Voice",
@@ -5749,21 +5795,23 @@
               "link_learn_how_it_works": "[%key:ui::panel::config::cloud::account::remote::link_learn_how_it_works%]",
               "header": "Voice",
               "subtitle": "Home Assistant",
-              "intro": "Voice is the built-in assistant that lets you talk to your home.",
+              "intro": "Talk to your home through voice devices and your phone. Voice understands Home Assistant's built-in commands without an AI model, and each voice profile can add one. It's separate from the Assist agent and doesn't share its memory, personality or skills.",
               "agents": "Voice profiles",
               "no_agents": "You don’t have any voice profiles yet",
               "add_assistant": "Create voice profile",
+              "no_voice_devices": "You don't have any voice devices yet. To talk to your home, add one, like Home Assistant Voice Preview Edition.",
               "expose_new_entities": "Share new devices automatically",
               "expose_new_entities_info": "New supported devices are shared automatically, except security devices like locks and alarm panels.",
-              "assist_devices": "Assist devices",
+              "assist_devices": "Voice devices",
               "assist_devices_count": "{number} {number, plural,\n  one {device}\n  other {devices}\n}",
+              "assist_devices_count_unavailable": "{number} {number, plural,\n  one {device}\n  other {devices}\n}, {unavailable} unavailable",
               "delete": {
                 "confirm_title": "Delete {name}?",
                 "confirm_text": "{name} will be permanently deleted.",
                 "error_preferred": "You cannot delete the preferred assistant"
               },
               "devices": {
-                "title": "Assist devices",
+                "title": "Voice devices",
                 "device": "Device",
                 "pipeline": "Assistant",
                 "area": "Area"
@@ -5773,7 +5821,6 @@
                 "add_assistant_title": "Create voice profile",
                 "edit_assistant_title": "Edit voice profile",
                 "add_assistant_action": "Create",
-                "try_tts": "Try voice",
                 "debug": "Debug",
                 "set_as_preferred": "Set as preferred",
                 "add_streaming_wake_word": "Add streaming wake word",
@@ -5794,7 +5841,6 @@
                 },
                 "steps": {
                   "config": {
-                    "title": "Configuration",
                     "description": "Give your assistant a name and select your language. Depending on this language, you may be able to choose region-specific variants below."
                   },
                   "conversation": {
@@ -10111,15 +10157,16 @@
           "download_device_info": "Preview device analytics"
         },
         "ai": {
-          "caption": "AI",
-          "description": "Set up the assistant, AI suggestions, and other AI apps",
+          "caption": "Agent & AI",
+          "description": "Set up the Assist agent, AI features, and other AI apps",
           "assistant": {
-            "header": "Assistant",
-            "about": "Ask about your home and get things done in plain language, in a chat next to what you're working on. Add an AI model to let it do more.",
+            "about": "Ask about your home and get things done in plain language, in a chat next to what you're working on. It runs on an AI model you choose, on your own hardware or with a cloud provider.",
+            "voice_pointer": "To talk to voice devices or your phone, {voice_link}.",
+            "voice_link": "set up Voice",
             "permissions": {
               "header": "Permissions",
-              "description": "Choose who can use the assistant, and how much",
-              "intro": "Choose how much of the assistant each person can use in the chat. Administrators always have full access. Voice devices can't tell who is speaking, so they follow the settings on this page instead.",
+              "description": "Choose who can use the Assist agent, and how much",
+              "intro": "Choose how much of the Assist agent each person can use in the chat. Administrators always have full access. Voice devices can't tell who is speaking, so they follow the settings on this page instead.",
               "admin": "Administrator",
               "access": "Access",
               "levels": {
@@ -10128,156 +10175,46 @@
                 "full": "Built-in commands and AI model"
               }
             },
-            "intro_dialog": {
-              "title": "Meet your assistant",
-              "what": "Say what you want in plain language, and the assistant works out the rest.",
-              "control": {
-                "title": "Control your devices",
-                "example": "\"Turn off the kitchen lights\""
-              },
-              "ask": {
-                "title": "Ask about your home",
-                "example": "\"Is the garage door open?\""
-              },
-              "lists": {
-                "title": "Keep your lists",
-                "example": "\"Add milk to the shopping list\""
-              },
-              "help": {
-                "title": "Get help with Home Assistant",
-                "example": "\"How do I add a Zigbee device?\""
-              },
-              "build": {
-                "title": "Build automations",
-                "example": "\"Turn on the porch light at sunset\""
-              },
-              "explain": {
-                "title": "Explain what happened",
-                "example": "\"Why didn't the heating turn on?\""
-              },
-              "needs_ai": "Add an AI model, running on your own hardware or from a cloud provider, and the assistant can do more:",
-              "not_now": "Not now",
-              "turn_on": "Turn on assistant"
-            },
-            "built_in_dialog": {
-              "title": "Built-in commands",
-              "intro": "These work right away, on your own Home Assistant, without an AI model or internet. You can ask for one device, a whole area, or a floor.",
-              "groups": {
-                "control": "Control",
-                "ask": "Ask",
-                "media": "Media",
-                "lists": "Lists",
-                "voice_devices": "On voice devices"
-              },
-              "items": {
-                "on_off": {
-                  "title": "Turn things on and off",
-                  "example": "\"Turn off the kitchen lights\""
-                },
-                "lights": {
-                  "title": "Brightness and color",
-                  "example": "\"Set the bedroom lights to 50%\""
-                },
-                "climate": {
-                  "title": "Temperature",
-                  "example": "\"Set the living room to 21 degrees\""
-                },
-                "covers": {
-                  "title": "Covers and blinds",
-                  "example": "\"Open the blinds halfway\""
-                },
-                "locks": {
-                  "title": "Locks",
-                  "example": "\"Lock the front door\""
-                },
-                "scenes": {
-                  "title": "Scenes and scripts",
-                  "example": "\"Activate movie time\""
-                },
-                "state": {
-                  "title": "Check a device",
-                  "example": "\"Is the garage door open?\""
-                },
-                "across": {
-                  "title": "Check several devices",
-                  "example": "\"Which lights are on?\""
-                },
-                "weather": {
-                  "title": "Weather",
-                  "example": "\"What's the weather like?\""
-                },
-                "time": {
-                  "title": "Time and date",
-                  "example": "\"What time is it?\""
-                },
-                "playback": {
-                  "title": "Playback",
-                  "example": "\"Pause the music\""
-                },
-                "volume": {
-                  "title": "Volume",
-                  "example": "\"Turn the volume up\""
-                },
-                "add": {
-                  "title": "Add items",
-                  "example": "\"Add milk to the shopping list\""
-                },
-                "complete": {
-                  "title": "Check off items",
-                  "example": "\"Check off milk on the shopping list\""
-                },
-                "timers": {
-                  "title": "Timers",
-                  "example": "\"Set a pasta timer for 10 minutes\""
-                },
-                "broadcast": {
-                  "title": "Announcements",
-                  "example": "\"Broadcast that dinner is ready\""
-                }
-              },
-              "note": "You can also add your own sentences that run automations."
-            },
-            "capabilities_header": "Configuration",
-            "name_header": "Name",
-            "name_dialog_text": "What everyone in your home calls the assistant.",
-            "sharing_header": "Sharing",
-            "built_in_header": "Built-in commands",
-            "built_in_description": "Control your devices and answer questions about your home, right here. Always on.",
-            "ai_header": "AI features",
-            "ai_description": "Explain what happened, build automations, and get help, using an AI model.",
+            "ai_header": "AI model",
             "model_header": "Model",
             "model_description": "Runs on your own hardware or with a cloud provider",
+            "model_local": "Runs on your own hardware",
+            "model_cloud": "Runs with a cloud provider",
+            "model_configure": "Set up model",
+            "model_settings": {
+              "effort": "Effort",
+              "effort_helper": "How long the model thinks before it answers. More effort is slower and costs more.",
+              "length": "Answer length",
+              "length_helper": "How much the model says in each answer.",
+              "levels": {
+                "low": "Low",
+                "medium": "Medium",
+                "high": "High"
+              }
+            },
             "memory_header": "Memory",
             "memory_description": "{count, plural,\n  =0 {Nothing remembered yet}\n  one {Remembers # thing}\n  other {Remembers # things}\n}",
-            "memory_intro": "The assistant remembers what you tell it, so you don't have to repeat yourself. Remove anything that's wrong or that you don't want it to keep.",
+            "memory_intro": "The Assist agent remembers what you tell it, so you don't have to repeat yourself. Remove anything that's wrong or that you don't want it to keep.",
             "memory_empty": "Nothing remembered yet",
             "memory_forget": "Forget",
             "memory_forget_all": "Forget everything",
             "memory_forget_all_title": "Forget everything?",
-            "memory_forget_all_text": "The assistant will no longer know anything it learned from your conversations. This can't be undone.",
+            "memory_forget_all_text": "The Assist agent will no longer know anything it learned from your conversations. This can't be undone.",
             "skills_header": "Skills",
             "skills_description": "{count, plural,\n  =0 {No skills yet}\n  one {# skill}\n  other {# skills}\n}",
-            "skills_intro": "Skills teach the assistant how to handle specific requests. It reads each description to decide when to use a skill, then follows its instructions.",
+            "skills_intro": "Skills teach the Assist agent how to handle specific requests. It reads each description to decide when to use a skill, then follows its instructions.",
             "skills_empty": "No skills yet",
             "skills_add": "Add skill",
             "skills_edit": "Edit skill",
             "skill_name": "Name",
             "skill_description": "Description",
-            "skill_description_helper": "When should the assistant use this skill?",
+            "skill_description_helper": "When should the Assist agent use this skill?",
             "skill_instructions": "Instructions",
             "personality_header": "Personality",
             "personality_default": "Helpful, clear, and brief",
-            "personality_dialog_text": "Tell the assistant how to talk to everyone in your home. It follows these instructions in every conversation.",
+            "personality_dialog_text": "Tell the Assist agent how to talk to everyone in your home. It follows these instructions in every conversation.",
             "personality_input": "Instructions",
-            "personality_placeholder": "For example: Keep answers short and use a friendly tone.",
-            "status": {
-              "privacy_header": "Privacy",
-              "privacy_local": "Local only",
-              "privacy_online": "Uses online services",
-              "off": "Off",
-              "no_model": "No model",
-              "memory_count": "{count, plural,\n  =0 {Nothing yet}\n  one {# thing}\n  other {# things}\n}"
-            }
+            "personality_placeholder": "For example: Keep answers short and use a friendly tone."
           }
         },
         "entity_id_format": {
@@ -11052,7 +10989,7 @@
           "help": "Help",
           "search_entities": "Search entities",
           "assist": "Ask",
-          "assist_tooltip": "Ask the assistant",
+          "assist_tooltip": "Ask the Assist agent",
           "search_home_assistant": "Search Home Assistant",
           "reload_resources": "Reload resources",
           "exit_edit_mode": "Done",
@@ -11490,7 +11427,7 @@
               "more-info": "More info",
               "toggle": "Toggle",
               "navigate": "Navigate",
-              "assist": "Open assistant",
+              "assist": "Open Assist agent",
               "url": "URL",
               "none": "Nothing"
             }
@@ -14130,7 +14067,7 @@
       "key_c_tip": "Press {keyboard_shortcut} 'c' on any page to open the command dialog",
       "key_e_tip": "Press {keyboard_shortcut} 'e' on any page to open the entity search dialog",
       "key_m_tip": "Press {keyboard_shortcut} 'm' on any page to get the My Home Assistant link",
-      "key_a_tip": "Press {keyboard_shortcut} 'a' on any page to open the assistant",
+      "key_a_tip": "Press {keyboard_shortcut} 'a' on any page to open the Assist agent",
       "key_shortcut_quick_search": "Press {keyboard_shortcut} ''{modifier}+k'' on any page to open quick search"
     }
   },

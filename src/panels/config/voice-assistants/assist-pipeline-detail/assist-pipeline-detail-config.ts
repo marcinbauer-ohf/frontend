@@ -63,11 +63,6 @@ export class AssistPipelineDetailConfig extends LitElement {
     return html`
       <div class="section">
         <div class="intro">
-          <h3>
-            ${this.hass.localize(
-              `ui.panel.config.voice_assistants.assistants.pipeline.detail.steps.config.title`
-            )}
-          </h3>
           <p>
             ${this.hass.localize(
               `ui.panel.config.voice_assistants.assistants.pipeline.detail.steps.config.description`
@@ -93,13 +88,6 @@ export class AssistPipelineDetailConfig extends LitElement {
     }
     .intro {
       margin-bottom: 16px;
-    }
-    h3 {
-      font-size: var(--ha-font-size-xl);
-      font-weight: var(--ha-font-weight-normal);
-      line-height: var(--ha-line-height-condensed);
-      margin-top: 0;
-      margin-bottom: 4px;
     }
     p {
       color: var(--secondary-text-color);

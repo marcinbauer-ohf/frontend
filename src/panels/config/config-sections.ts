@@ -12,6 +12,7 @@ import {
   mdiFlask,
   mdiMicrophone,
   mdiHammer,
+  mdiHomeExportOutline,
   mdiInformationOutline,
   mdiLabel,
   mdiLightningBolt,
@@ -108,14 +109,6 @@ export const configSections: Record<string, PageNavigation[]> = {
       component: "lovelace",
       adminOnly: true,
     },
-    {
-      path: "/config/connectivity",
-      translationKey: "connectivity",
-      iconPath: mdiAccessPointNetwork,
-      iconColor: "#00838F",
-      core: true,
-      adminOnly: true,
-    },
   ],
   dashboard_external_settings: [
     {
@@ -125,12 +118,15 @@ export const configSections: Record<string, PageNavigation[]> = {
       iconColor: "#8E24AA",
     },
   ],
+  // How your home connects: radios and protocols, Home Assistant's own
+  // assistant, then the platforms you share with.
   dashboard_2: [
     {
-      path: "/config/voice-assistants",
-      translationKey: "voice_assistants",
-      iconPath: mdiMicrophone,
-      iconColor: "#3263C3",
+      path: "/config/connectivity",
+      translationKey: "connectivity",
+      iconPath: mdiAccessPointNetwork,
+      iconColor: "#00838F",
+      core: true,
       adminOnly: true,
     },
     {
@@ -139,6 +135,21 @@ export const configSections: Record<string, PageNavigation[]> = {
       iconPath: mdiStarFourPoints,
       iconColor: "#8B69E3",
       core: true,
+      adminOnly: true,
+    },
+    {
+      path: "/config/voice-assistants",
+      translationKey: "voice_assistants",
+      iconPath: mdiMicrophone,
+      iconColor: "#3263C3",
+      adminOnly: true,
+    },
+    {
+      path: "/config/smart-home-platforms",
+      translationKey: "smart_home_platforms",
+      iconPath: mdiHomeExportOutline,
+      iconColor: "#0277BD",
+      component: "cloud",
       adminOnly: true,
     },
   ],

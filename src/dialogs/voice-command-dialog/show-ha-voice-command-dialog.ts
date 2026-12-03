@@ -23,10 +23,12 @@ export const showVoiceCommandDialog = (
   hass: HomeAssistant,
   dialogParams: VoiceCommandDialogParams
 ): void => {
-  if (!isAssistantEnabled() && !isPipelineChat(dialogParams.pipeline_id)) {
-    return;
-  }
-  if (hass.auth.external?.config.hasAssist) {
+  // While the assistant is off, the panel opens anyway and introduces it, so
+  // people who typed to Assist find what replaced it. In the app too: its
+  // native Assist screen is for voice pipelines.
+  const assistantOff =
+    !isAssistantEnabled() && !isPipelineChat(dialogParams.pipeline_id);
+  if (hass.auth.external?.config.hasAssist && !assistantOff) {
     hass.auth.external!.fireMessage({
       type: "assist/show",
       payload: {

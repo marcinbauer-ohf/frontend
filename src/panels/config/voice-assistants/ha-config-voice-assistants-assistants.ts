@@ -9,9 +9,6 @@ import "../../../layouts/hass-tabs-subpage";
 import type { HomeAssistant, Route } from "../../../types";
 import "./assist-current-device-pref";
 import "./assist-pref";
-import "./cloud-alexa-pref";
-import "./cloud-discover";
-import "./cloud-google-pref";
 import { voiceAssistantsPage } from "./ha-config-voice-assistants";
 
 @customElement("ha-config-voice-assistants-assistants")
@@ -61,22 +58,6 @@ export class HaConfigVoiceAssistantsAssistants extends LitElement {
                   ></assist-current-device-pref>
                 `
               : nothing
-          }
-          ${
-            this.cloudStatus?.logged_in
-              ? html`
-                  <cloud-alexa-pref
-                    .hass=${this.hass}
-                    .exposedEntities=${this.exposedEntities}
-                    .cloudStatus=${this.cloudStatus}
-                  ></cloud-alexa-pref>
-                  <cloud-google-pref
-                    .hass=${this.hass}
-                    .exposedEntities=${this.exposedEntities}
-                    .cloudStatus=${this.cloudStatus}
-                  ></cloud-google-pref>
-                `
-              : html`<cloud-discover .hass=${this.hass}></cloud-discover>`
           }
         </div>
       </hass-tabs-subpage>

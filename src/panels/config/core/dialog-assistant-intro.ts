@@ -1,34 +1,16 @@
-import {
-  mdiBookOpenVariantOutline,
-  mdiChatQuestionOutline,
-  mdiFormatListChecks,
-  mdiHistory,
-  mdiLightbulbOnOutline,
-  mdiRobotOutline,
-} from "@mdi/js";
+import { mdiMessageStarOutline } from "@mdi/js";
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators";
 import { fireEvent } from "../../../common/dom/fire_event";
 import "../../../components/ha-button";
 import "../../../components/ha-adaptive-dialog";
 import "../../../components/ha-dialog-footer";
-import "../../../components/ha-label";
 import "../../../components/ha-svg-icon";
 import "../../../components/item/ha-list-item-base";
 import "../../../components/list/ha-list-base";
-import { assistCasitaIcon } from "../../../resources/assist-casita-icon";
+import { ASSISTANT_INTRO_ITEMS } from "../../../data/assistant_mock";
 import type { HomeAssistant } from "../../../types";
 import type { AssistantIntroDialogParams } from "./show-dialog-assistant-intro";
-
-// What works right away through built-in intents, then what needs a model.
-const ITEMS = [
-  { key: "control", icon: mdiLightbulbOnOutline, needsAi: false },
-  { key: "ask", icon: mdiChatQuestionOutline, needsAi: false },
-  { key: "lists", icon: mdiFormatListChecks, needsAi: false },
-  { key: "help", icon: mdiBookOpenVariantOutline, needsAi: true },
-  { key: "build", icon: mdiRobotOutline, needsAi: true },
-  { key: "explain", icon: mdiHistory, needsAi: true },
-] as const;
 
 @customElement("dialog-assistant-intro")
 class DialogAssistantIntro extends LitElement {
@@ -57,9 +39,7 @@ class DialogAssistantIntro extends LitElement {
     if (!this._params) {
       return nothing;
     }
-    const title = this.hass.localize(
-      "ui.panel.config.ai.assistant.intro_dialog.title"
-    );
+    const title = this.hass.localize("ui.dialogs.assistant_intro.title");
     return html`
       <ha-adaptive-dialog
         .open=${this._open}
@@ -67,21 +47,17 @@ class DialogAssistantIntro extends LitElement {
         @closed=${this._dialogClosed}
       >
         <div class="hero">
-          <span class="hero-icon">${assistCasitaIcon}</span>
+          <ha-svg-icon
+            class="hero-icon"
+            .path=${mdiMessageStarOutline}
+          ></ha-svg-icon>
           <h2>${title}</h2>
         </div>
         <div class="text">
-          <p>
-            ${this.hass.localize(
-              "ui.panel.config.ai.assistant.intro_dialog.what"
-            )}
-          </p>
+          <p>${this.hass.localize("ui.dialogs.assistant_intro.what")}</p>
           <ha-list-base>
-            ${ITEMS.filter((item) => !item.needsAi).map((item) =>
-              this._renderItem(item)
-            )}
+            ${ASSISTANT_INTRO_ITEMS.map((item) => this._renderItem(item))}
           </ha-list-base>
-          ${this._renderAi()}
         </div>
         <ha-dialog-footer slot="footer">
           <ha-button
@@ -89,56 +65,26 @@ class DialogAssistantIntro extends LitElement {
             appearance="plain"
             data-dialog="close"
           >
-            ${this.hass.localize(
-              "ui.panel.config.ai.assistant.intro_dialog.not_now"
-            )}
+            ${this.hass.localize("ui.dialogs.assistant_intro.not_now")}
           </ha-button>
           <ha-button slot="primaryAction" @click=${this._turnOn}>
-            ${this.hass.localize(
-              "ui.panel.config.ai.assistant.intro_dialog.turn_on"
-            )}
+            ${this.hass.localize("ui.dialogs.assistant_intro.turn_on")}
           </ha-button>
         </ha-dialog-footer>
       </ha-adaptive-dialog>
     `;
   }
 
-  // AI features stay small: they only work once a model is added.
-  private _renderAi() {
-    return html`<div class="ai">
-      <p id="needs-ai">
-        ${this.hass.localize(
-          "ui.panel.config.ai.assistant.intro_dialog.needs_ai"
-        )}
-      </p>
-      <ul class="chips" aria-labelledby="needs-ai">
-        ${ITEMS.filter((item) => item.needsAi).map(
-          (item) =>
-            html`<li>
-              <ha-label>
-                <ha-svg-icon slot="icon" .path=${item.icon}></ha-svg-icon>
-                ${this.hass.localize(
-                  `ui.panel.config.ai.assistant.intro_dialog.${item.key}.title`
-                )}
-              </ha-label>
-            </li>`
-        )}
-      </ul>
-    </div>`;
-  }
-
-  private _renderItem(item: (typeof ITEMS)[number]) {
+  private _renderItem(item: (typeof ASSISTANT_INTRO_ITEMS)[number]) {
     return html`
       <ha-list-item-base>
         <ha-svg-icon slot="start" .path=${item.icon}></ha-svg-icon>
         <span slot="headline">
-          ${this.hass.localize(
-            `ui.panel.config.ai.assistant.intro_dialog.${item.key}.title`
-          )}
+          ${this.hass.localize(`ui.dialogs.assistant_intro.${item.key}.title`)}
         </span>
         <span slot="supporting-text">
           ${this.hass.localize(
-            `ui.panel.config.ai.assistant.intro_dialog.${item.key}.example`
+            `ui.dialogs.assistant_intro.${item.key}.example`
           )}
         </span>
       </ha-list-item-base>
@@ -172,9 +118,8 @@ class DialogAssistantIntro extends LitElement {
       display: flex;
       color: var(--ha-color-primary-60, var(--primary-color));
     }
-    .hero-icon svg {
-      width: 72px;
-      height: 72px;
+    .hero-icon {
+      --mdc-icon-size: 72px;
     }
     h2 {
       margin: 0;
@@ -199,21 +144,6 @@ class DialogAssistantIntro extends LitElement {
     ha-list-item-base ha-svg-icon {
       --mdc-icon-size: 32px;
       color: var(--ha-color-primary-60, var(--primary-color));
-    }
-    ul.chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--ha-space-2);
-      margin: var(--ha-space-2) 0 0;
-      padding: 0;
-      list-style: none;
-    }
-    ha-label {
-      --mdc-icon-size: 16px;
-    }
-    /* Set apart from the built-in rows: these need a model first. */
-    .ai {
-      margin-top: var(--ha-space-6);
     }
   `;
 }

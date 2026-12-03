@@ -1,12 +1,7 @@
-import type { PropertyValues } from "lit";
 import { css, html, LitElement } from "lit";
-import { customElement, property, state } from "lit/decorators";
-import { consume } from "../../../common/decorators/consume";
+import { customElement, property } from "lit/decorators";
 import { replaceCurrentUrl } from "../../../common/navigate";
 import { nextRender } from "../../../common/util/render-status";
-import { entitiesContext } from "../../../data/context";
-import type { ExposeEntitySettings } from "../../../data/expose";
-import { listExposedEntities } from "../../../data/expose";
 import "../../../layouts/hass-subpage";
 import type { HomeAssistant, Route } from "../../../types";
 import "./ai-assistant-pref";
@@ -24,40 +19,10 @@ class HaConfigSectionAI extends LitElement {
 
   @property({ attribute: false }) public route?: Route;
 
-  @state()
-  @consume({ context: entitiesContext, subscribe: true })
-  _entities!: HomeAssistant["entities"];
-
-  @state() private _exposedEntities?: Record<string, ExposeEntitySettings>;
-
   public connectedCallback(): void {
     super.connectedCallback();
-    this.addEventListener(
-      "exposed-entities-changed",
-      this._fetchExposedEntities
-    );
     this._scrollToSection();
   }
-
-  public disconnectedCallback(): void {
-    super.disconnectedCallback();
-    this.removeEventListener(
-      "exposed-entities-changed",
-      this._fetchExposedEntities
-    );
-  }
-
-  public willUpdate(changedProperties: PropertyValues): void {
-    if (changedProperties.has("_entities")) {
-      this._fetchExposedEntities();
-    }
-  }
-
-  private _fetchExposedEntities = async () => {
-    this._exposedEntities = (
-      await listExposedEntities(this.hass)
-    ).exposed_entities;
-  };
 
   private async _scrollToSection() {
     const hash = window.location.hash.substring(1);
@@ -105,7 +70,6 @@ class HaConfigSectionAI extends LitElement {
             id="assistant"
             .hass=${this.hass}
             .narrow=${this.narrow}
-            .exposedEntities=${this._exposedEntities}
           ></ai-assistant-pref>
           <ai-task-pref
             .hass=${this.hass}

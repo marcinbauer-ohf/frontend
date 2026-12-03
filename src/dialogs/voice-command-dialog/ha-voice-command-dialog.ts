@@ -1,9 +1,9 @@
 import {
-  mdiArrowExpand,
   mdiArrowLeft,
   mdiClose,
   mdiMenu,
   mdiMessagePlusOutline,
+  mdiMessageStarOutline,
 } from "@mdi/js";
 import type { CSSResultGroup, PropertyValues } from "lit";
 import { css, html, LitElement, nothing } from "lit";
@@ -14,11 +14,16 @@ import { navigate } from "../../common/navigate";
 import "../../components/ha-adaptive-side-dialog";
 import "../../components/ha-alert";
 import "../../components/ha-assist-chat";
+import "../../components/ha-assistant-model-chip";
 import type { HaAssistChat } from "../../components/ha-assist-chat";
 import "../../components/ha-assist-chat-history";
+import "../../components/ha-button";
 import "../../components/ha-dialog-header";
 import "../../components/ha-icon-button";
 import "../../components/ha-spinner";
+import "../../components/ha-svg-icon";
+import "../../components/item/ha-list-item-base";
+import "../../components/list/ha-list-base";
 import type { AssistPipeline } from "../../data/assist_pipeline";
 import {
   getAssistPipeline,
@@ -26,8 +31,10 @@ import {
 } from "../../data/assist_pipeline";
 import {
   ASSISTANT_ENABLED_KEY,
+  ASSISTANT_INTRO_ITEMS,
   ASSISTANT_MODEL_KEY,
   ASSISTANT_NAME_KEY,
+  requestAssistantHighlight,
 } from "../../data/assistant_mock";
 import { HOME_ASSISTANT_AGENT } from "../../data/assistant_status";
 import {
@@ -146,6 +153,7 @@ export class HaVoiceCommandDialog extends LitElement {
     }
 
     const isHistory = this._view === "history";
+    const off = this._assistantOff();
 
     return html`
       <ha-adaptive-side-dialog
@@ -159,35 +167,34 @@ export class HaVoiceCommandDialog extends LitElement {
               this.hass.localize("ui.dialogs.voice_command.title")
         }
       >
-        <ha-icon-button
-          slot="headerNavigationIcon"
-          .label=${
-            isHistory
-              ? this.hass.localize("ui.common.back")
-              : this.hass.localize("ui.dialogs.voice_command.history.title")
-          }
-          .path=${isHistory ? mdiArrowLeft : mdiMenu}
-          @click=${this._toggleView}
-        ></ha-icon-button>
+        ${
+          off
+            ? nothing
+            : html`<ha-icon-button
+                slot="headerNavigationIcon"
+                .label=${
+                  isHistory
+                    ? this.hass.localize("ui.common.back")
+                    : this.hass.localize(
+                        "ui.dialogs.voice_command.history.title"
+                      )
+                }
+                .path=${isHistory ? mdiArrowLeft : mdiMenu}
+                @click=${this._toggleView}
+              ></ha-icon-button>`
+        }
 
         <div slot="headerActionItems" class="header-actions">
-          <ha-icon-button
-            .label=${this.hass.localize(
-              "ui.dialogs.voice_command.new_conversation"
-            )}
-            .path=${mdiMessagePlusOutline}
-            @click=${this._newConversation}
-          ></ha-icon-button>
           ${
-            this.hass.panels.assistant
-              ? html`<ha-icon-button
+            off
+              ? nothing
+              : html`<ha-icon-button
                   .label=${this.hass.localize(
-                    "ui.dialogs.voice_command.open_in_full"
+                    "ui.dialogs.voice_command.new_conversation"
                   )}
-                  .path=${mdiArrowExpand}
-                  @click=${this._openInFull}
+                  .path=${mdiMessagePlusOutline}
+                  @click=${this._newConversation}
                 ></ha-icon-button>`
-              : nothing
           }
           <ha-icon-button
             data-dialog="close"
@@ -207,9 +214,85 @@ export class HaVoiceCommandDialog extends LitElement {
               `
             : nothing
         }
-        ${this._renderChat(isHistory)}
+        ${off ? this._renderIntro() : this._renderChat(isHistory)}
       </ha-adaptive-side-dialog>
     `;
+  }
+
+  private _assistantOff(): boolean {
+    return !this._assistantEnabled && !this._pipelineChat;
+  }
+
+  // ponytail: while the assistant is off, the chat panel introduces it, so
+  // people who typed to Assist find what replaced it. Revisit once the
+  // transition releases are over.
+  private _renderIntro() {
+    const admin = !!this.hass.user?.is_admin;
+    return html`
+      <div class="intro">
+        <ha-svg-icon
+          class="intro-icon"
+          .path=${mdiMessageStarOutline}
+        ></ha-svg-icon>
+        <h2>${this.hass.localize("ui.dialogs.assistant_intro.title")}</h2>
+        <p>${this.hass.localize("ui.dialogs.assistant_intro.what")}</p>
+        <ha-list-base>
+          ${ASSISTANT_INTRO_ITEMS.map(
+            (item) => html`
+              <ha-list-item-base>
+                <ha-svg-icon slot="start" .path=${item.icon}></ha-svg-icon>
+                <span slot="headline">
+                  ${this.hass.localize(
+                    `ui.dialogs.assistant_intro.${item.key}.title`
+                  )}
+                </span>
+                <span slot="supporting-text">
+                  ${this.hass.localize(
+                    `ui.dialogs.assistant_intro.${item.key}.example`
+                  )}
+                </span>
+              </ha-list-item-base>
+            `
+          )}
+        </ha-list-base>
+        ${
+          admin
+            ? html`<ha-button @click=${this._setUpAssistant}>
+                ${this.hass.localize("ui.dialogs.assistant_intro.set_up")}
+              </ha-button>`
+            : html`<p>
+                ${this.hass.localize("ui.dialogs.voice_command.off.ask_admin")}
+              </p>`
+        }
+        <p class="voice">
+          ${this.hass.localize("ui.dialogs.voice_command.off.voice")}
+          ${
+            admin
+              ? html`<a
+                  href="/config/voice-assistants"
+                  @click=${this._setUpVoice}
+                  >${this.hass.localize(
+                    "ui.dialogs.voice_command.off.set_up_voice"
+                  )}</a
+                >`
+              : nothing
+          }
+        </p>
+      </div>
+    `;
+  }
+
+  private _setUpVoice(ev: Event) {
+    ev.preventDefault();
+    navigate("/config/voice-assistants");
+  }
+
+  // Turning it on happens in the settings, where people see what they turn
+  // on and pick a model for it.
+  private _setUpAssistant() {
+    this.closeDialog();
+    navigate("/config/ai");
+    requestAssistantHighlight();
   }
 
   /**
@@ -248,6 +331,14 @@ export class HaVoiceCommandDialog extends LitElement {
         .initialPrompt=${this._prompt}
         .submitInitialPrompt=${this._submitPrompt}
       >
+        ${
+          this._pipelineChat
+            ? nothing
+            : html`<ha-assistant-model-chip
+                slot="composer-start"
+                .hass=${this.hass}
+              ></ha-assistant-model-chip>`
+        }
       </ha-assist-chat>
     `;
   }
@@ -302,13 +393,6 @@ export class HaVoiceCommandDialog extends LitElement {
       this._conversations = stored.conversations;
       this._currentConversationStoreId = stored.id;
     }
-  }
-
-  private _openInFull() {
-    this._saveCurrentConversation();
-    const id = this._currentConversationStoreId;
-    this.closeDialog();
-    navigate(id ? `/assistant?conversation=${id}` : "/assistant");
   }
 
   private async _handleSelectConversation(
@@ -392,6 +476,39 @@ export class HaVoiceCommandDialog extends LitElement {
           --ha-bottom-sheet-height: 90vh;
           --ha-bottom-sheet-height: calc(100dvh - var(--ha-space-12));
           --ha-bottom-sheet-max-height: var(--ha-bottom-sheet-height);
+        }
+        .intro {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: var(--ha-space-4);
+          padding: var(--ha-space-8) var(--ha-space-6) var(--ha-space-6);
+          text-align: center;
+        }
+        .intro-icon {
+          --mdc-icon-size: 56px;
+          color: var(--ha-color-primary-60, var(--primary-color));
+        }
+        .intro h2 {
+          margin: 0;
+          font-size: var(--ha-font-size-xl);
+          font-weight: var(--ha-font-weight-medium);
+          line-height: var(--ha-line-height-condensed);
+        }
+        .intro p {
+          margin: 0;
+          color: var(--secondary-text-color);
+        }
+        .intro ha-list-base {
+          align-self: stretch;
+          text-align: start;
+          --ha-row-item-padding-inline: 0;
+        }
+        .intro ha-list-item-base ha-svg-icon {
+          color: var(--ha-color-primary-60, var(--primary-color));
+        }
+        .intro p.voice {
+          font-size: var(--ha-font-size-s);
         }
         .header-actions {
           display: flex;

@@ -33,6 +33,25 @@ describe("showVoiceCommandDialog", () => {
     });
   });
 
+  // While the assistant is off, its panel opens to introduce it, also in
+  // the app, whose native Assist screen only covers voice pipelines.
+  it("opens the panel in the app while the assistant is off", () => {
+    window.localStorage.setItem("assistant-enabled", "false");
+    const fireMessage = vi.fn();
+    const hass = {
+      auth: { external: { config: { hasAssist: true }, fireMessage } },
+    } as unknown as HomeAssistant;
+    const listener = vi.fn();
+    element.addEventListener("show-dialog", listener);
+
+    showVoiceCommandDialog(element, hass, { pipeline_id: "last_used" });
+
+    expect(fireMessage).not.toHaveBeenCalled();
+    expect(listener.mock.calls[0][0].detail.dialogTag).toBe(
+      "ha-voice-command-dialog"
+    );
+  });
+
   it("keeps the native Assist payload compatible", () => {
     const fireMessage = vi.fn();
     const hass = {

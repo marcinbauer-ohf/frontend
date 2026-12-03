@@ -1,13 +1,16 @@
+import { mdiPlayCircleOutline } from "@mdi/js";
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators";
 import memoizeOne from "memoize-one";
 import { fireEvent } from "../../../../common/dom/fire_event";
 import type { LocalizeKeys } from "../../../../common/translations/localize";
-import "../../../../components/ha-button";
+import "../../../../components/buttons/ha-progress-button";
 import "../../../../components/ha-form/ha-form";
 import type { AssistPipeline } from "../../../../data/assist_pipeline";
-import { showTTSTryDialog } from "../../../../dialogs/tts-try/show-dialog-tts-try";
+import { convertTextToSpeech } from "../../../../data/tts";
 import type { HomeAssistant } from "../../../../types";
+import { getTranslation } from "../../../../util/common-translation";
+import { showToast } from "../../../../util/toast";
 
 @customElement("assist-pipeline-detail-tts")
 export class AssistPipelineDetailTTS extends LitElement {
@@ -16,6 +19,8 @@ export class AssistPipelineDetailTTS extends LitElement {
   @property({ attribute: false }) public data?: Partial<AssistPipeline>;
 
   @state() private _supportedLanguages?: string[];
+
+  @state() private _playing = false;
 
   private _schema = memoizeOne(
     (language?: string, supportedLanguages?: string[]) =>
@@ -41,18 +46,20 @@ export class AssistPipelineDetailTTS extends LitElement {
                   },
                 }
               : { name: "", type: "constant" },
-            {
-              name: "tts_voice",
-              selector: {
-                tts_voice: {},
-              },
-              context: { language: "tts_language", engineId: "tts_engine" },
-              required: true,
-            },
           ] as const,
         },
       ] as const
   );
+
+  // Rendered apart from the grid so the play button can sit next to it
+  private _voiceSchema = [
+    {
+      name: "tts_voice",
+      selector: { tts_voice: {} },
+      context: { language: "tts_language", engineId: "tts_engine" },
+      required: true,
+    },
+  ] as const;
 
   private _computeLabel = (schema): string =>
     schema.name
@@ -66,16 +73,16 @@ export class AssistPipelineDetailTTS extends LitElement {
       <div class="section">
         <div class="content">
           <div class="intro">
-          <h3>
-            ${this.hass.localize(
-              `ui.panel.config.voice_assistants.assistants.pipeline.detail.steps.tts.title`
-            )}
-          </h3>
-          <p>
-            ${this.hass.localize(
-              `ui.panel.config.voice_assistants.assistants.pipeline.detail.steps.tts.description`
-            )}
-          </p>
+            <h3>
+              ${this.hass.localize(
+                `ui.panel.config.voice_assistants.assistants.pipeline.detail.steps.tts.title`
+              )}
+            </h3>
+            <p>
+              ${this.hass.localize(
+                `ui.panel.config.voice_assistants.assistants.pipeline.detail.steps.tts.description`
+              )}
+            </p>
           </div>
           <ha-form
             .schema=${this._schema(
@@ -87,37 +94,80 @@ export class AssistPipelineDetailTTS extends LitElement {
             .computeLabel=${this._computeLabel}
             @supported-languages-changed=${this._supportedLanguagesChanged}
           ></ha-form>
-        </div>
-
-       ${
-         this.data?.tts_engine
-           ? html`<div class="footer">
-               <ha-button @click=${this._preview}>
-                 ${this.hass.localize(
-                   "ui.panel.config.voice_assistants.assistants.pipeline.detail.try_tts"
-                 )}
-               </ha-button>
-             </div>`
-           : nothing
-       }
+          <div class="voice">
+            <ha-form
+              .schema=${this._voiceSchema}
+              .data=${this.data}
+              .hass=${this.hass}
+              .computeLabel=${this._computeLabel}
+            ></ha-form>
+            ${
+              this.data?.tts_engine
+                ? html`<ha-progress-button
+                    .progress=${this._playing}
+                    .iconPath=${mdiPlayCircleOutline}
+                    @click=${this._preview}
+                  >
+                    ${this.hass.localize("ui.dialogs.tts-try.play")}
+                  </ha-progress-button>`
+                : nothing
+            }
+          </div>
         </div>
       </div>
     `;
   }
 
+  // Sample sentence in the assistant's language, not the interface language
+  private async _sampleMessage(): Promise<string> {
+    const language = this.data?.language;
+    if (language && language !== this.hass.locale.language) {
+      try {
+        const { data } = await getTranslation(null, language, false);
+        if (data["ui.dialogs.tts-try.message_example"]) {
+          return data["ui.dialogs.tts-try.message_example"];
+        }
+      } catch (_err) {
+        // No translation for this language, use the interface language
+      }
+    }
+    return this.hass.localize("ui.dialogs.tts-try.message_example");
+  }
+
   private async _preview() {
-    if (!this.data) return;
-
-    const engine = this.data.tts_engine;
-    const language = this.data.tts_language || undefined;
-    const voice = this.data.tts_voice || undefined;
-
+    const engine = this.data?.tts_engine;
     if (!engine) return;
 
-    showTTSTryDialog(this, {
-      engine,
-      language,
-      voice,
+    this._playing = true;
+    // Create and start audio inside the click so Safari allows playback
+    const audio = new Audio();
+    audio.play();
+    try {
+      const { path } = await convertTextToSpeech(this.hass, {
+        platform: engine,
+        message: await this._sampleMessage(),
+        language: this.data?.tts_language || undefined,
+        options: { voice: this.data?.tts_voice || undefined },
+      });
+      audio.src = path;
+    } catch (err: any) {
+      this._playing = false;
+      showToast(this, {
+        message: this.hass.localize("ui.dialogs.tts-try.error_loading", {
+          error: err.error || err.body || err,
+        }),
+      });
+      return;
+    }
+    audio.addEventListener("canplaythrough", () => audio.play());
+    audio.addEventListener("playing", () => {
+      this._playing = false;
+    });
+    audio.addEventListener("error", () => {
+      this._playing = false;
+      showToast(this, {
+        message: this.hass.localize("ui.dialogs.tts-try.error_playing"),
+      });
     });
   }
 
@@ -161,9 +211,15 @@ export class AssistPipelineDetailTTS extends LitElement {
       margin-top: 0;
       margin-bottom: 0;
     }
-    .footer {
-      border-top: 1px solid var(--divider-color);
-      padding: 8px 16px;
+    .voice {
+      display: flex;
+      align-items: center;
+      gap: var(--ha-space-2);
+      margin-top: var(--ha-space-6);
+    }
+    .voice ha-form {
+      flex: 1;
+      min-width: 0;
     }
   `;
 }

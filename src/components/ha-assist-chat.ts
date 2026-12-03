@@ -677,6 +677,7 @@ ${JSON.stringify(toolCall.result, null, 2)}</pre>
             )}
           ></ha-textarea>
           <div class="composer-actions">
+            <slot name="composer-start"></slot>
             <div class="composer-buttons">
               ${
                 this._showSendButton || !supportsSTT

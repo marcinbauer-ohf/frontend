@@ -8,7 +8,7 @@ import type { HaDropdownSelectEvent } from "./ha-dropdown";
 import "./ha-dropdown-item";
 import "./ha-input-helper-text";
 import "./ha-picker-field";
-import type { HaPickerField } from "./ha-picker-field";
+import type { HaPickerField, PickerValueRenderer } from "./ha-picker-field";
 import "./ha-svg-icon";
 
 export interface HaSelectOption {
@@ -47,6 +47,10 @@ export class HaSelect extends LitElement {
   @property({ type: Boolean }) public required = false;
 
   @property({ type: Boolean }) public disabled = false;
+
+  // Renders the chosen value in the field, for example with its secondary
+  // line. The field shows the option's label when not set.
+  @property({ attribute: false }) public valueRenderer?: PickerValueRenderer;
 
   @state() private _opened = false;
 
@@ -149,6 +153,7 @@ export class HaSelect extends LitElement {
         @clear=${this._clearValue}
         .label=${this.label}
         .value=${valueLabel}
+        .valueRenderer=${this.valueRenderer}
         .required=${this.required}
         .disabled=${this.disabled}
         .hideClearIcon=${

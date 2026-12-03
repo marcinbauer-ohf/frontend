@@ -7,6 +7,7 @@ import { navigate } from "../../common/navigate";
 import { extractSearchParam } from "../../common/url/search-params";
 import "../../components/ha-alert";
 import "../../components/ha-assist-chat";
+import "../../components/ha-assistant-model-chip";
 import type { HaAssistChat } from "../../components/ha-assist-chat";
 import "../../components/ha-assist-chat-history";
 import "../../components/ha-icon-button";
@@ -130,7 +131,12 @@ class HaPanelAssistant extends LitElement {
                     .hass=${this.hass}
                     .pipeline=${this._pipeline}
                     .agentId=${this._assistantModel ?? HOME_ASSISTANT_AGENT}
-                  ></ha-assist-chat>`
+                  >
+                    <ha-assistant-model-chip
+                      slot="composer-start"
+                      .hass=${this.hass}
+                    ></ha-assistant-model-chip>
+                  </ha-assist-chat>`
                 : html`<ha-spinner size="large"></ha-spinner>`
           }
         </div>

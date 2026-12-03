@@ -1,3 +1,10 @@
+import {
+  mdiBookOpenVariantOutline,
+  mdiChatQuestionOutline,
+  mdiFormatListChecks,
+  mdiHistory,
+  mdiLightbulbOnOutline,
+} from "@mdi/js";
 // ponytail: browser-only stand-ins for the assistant's memory and skills.
 // Core has neither yet; replace with its API once it does. The seed entries
 // are sample data so the pages have something to show.
@@ -70,8 +77,65 @@ export const ASSISTANT_MODEL_KEY = "assistant-ai-model";
 export const getAssistantModel = (): string | undefined =>
   readStored<string>(ASSISTANT_MODEL_KEY) || undefined;
 
+// ponytail: stand-in models for the dropdown when this home has no AI
+// conversation agents yet. Core will list the AI integrations' models itself;
+// remove these once it does.
+export interface AssistantModel {
+  id: string;
+  name: string;
+  domain: string;
+  cloud: boolean;
+}
+
+export const MOCK_ASSISTANT_MODELS: AssistantModel[] = [
+  {
+    id: "mock.claude_sonnet",
+    name: "Claude Sonnet 4.5",
+    domain: "anthropic",
+    cloud: true,
+  },
+  {
+    id: "mock.claude_haiku",
+    name: "Claude Haiku 4.5",
+    domain: "anthropic",
+    cloud: true,
+  },
+  { id: "mock.gpt", name: "GPT-5", domain: "openai_conversation", cloud: true },
+  { id: "mock.llama", name: "Llama 3.2", domain: "ollama", cloud: false },
+];
+
+// ponytail: made-up model names for the real AI agents, by integration and
+// in order, because core doesn't send an agent's model to the frontend yet.
+export const MOCK_MODEL_NAMES: Record<string, string[]> = {
+  anthropic: ["Claude Sonnet 4.5", "Claude Haiku 4.5"],
+  openai_conversation: ["GPT-5", "GPT-5 mini"],
+  google_generative_ai_conversation: ["Gemini 2.5 Flash", "Gemini 2.5 Pro"],
+  ollama: ["Llama 3.2", "Qwen 3"],
+};
+
+// Per-model settings from the model's cog, keyed by model id.
+export const ASSISTANT_MODEL_SETTINGS_KEY = "assistant-model-settings";
+
 // What people call the assistant. Empty means the default name.
 export const ASSISTANT_NAME_KEY = "assistant-name";
+
+// "Set up Assist agent" in the chat asks the settings card to flash, so people
+// see what to turn on. The flag waits for the card when the page still has to
+// load; the event reaches a card that is already showing.
+export const ASSISTANT_HIGHLIGHT_EVENT = "assistant-highlight";
+
+let highlightPending = false;
+
+export const requestAssistantHighlight = () => {
+  highlightPending = true;
+  window.dispatchEvent(new Event(ASSISTANT_HIGHLIGHT_EVENT));
+};
+
+export const takeAssistantHighlight = (): boolean => {
+  const pending = highlightPending;
+  highlightPending = false;
+  return pending;
+};
 
 // The intro dialog shows once in this browser, not on every visit.
 export const ASSISTANT_INTRO_SEEN_KEY = "assistant-intro-seen";
@@ -87,3 +151,14 @@ export const isAISuggestionsEnabled = (): boolean =>
 export type AssistantAccess = "off" | "built_in" | "full";
 
 export const ASSISTANT_ACCESS_KEY = "assistant-access";
+
+// What the assistant can do, for the introductions in settings and in the
+// chat panel. Everything goes through the AI model the person picks; only
+// Voice works without one, through Home Assistant's own sentence matching.
+export const ASSISTANT_INTRO_ITEMS = [
+  { key: "control", icon: mdiLightbulbOnOutline },
+  { key: "ask", icon: mdiChatQuestionOutline },
+  { key: "lists", icon: mdiFormatListChecks },
+  { key: "explain", icon: mdiHistory },
+  { key: "help", icon: mdiBookOpenVariantOutline },
+] as const;
