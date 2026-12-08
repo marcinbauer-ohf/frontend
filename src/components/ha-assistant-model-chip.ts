@@ -17,7 +17,7 @@ import type { HaDropdownSelectEvent } from "./ha-dropdown";
 import "./ha-dropdown-item";
 import "./ha-svg-icon";
 
-const MANAGE_MODELS = "__manage_models";
+const MANAGE_AGENT = "__manage_agent";
 
 /**
  * A small chip in the chat composer to switch the Assist agent's model, the
@@ -75,9 +75,9 @@ export class HaAssistantModelChip extends LitElement {
         ${
           this.hass.user?.is_admin
             ? html`<wa-divider></wa-divider>
-                <ha-dropdown-item .value=${MANAGE_MODELS}>
+                <ha-dropdown-item .value=${MANAGE_AGENT}>
                   <ha-svg-icon slot="icon" .path=${mdiCog}></ha-svg-icon>
-                  ${this.hass.localize("ui.dialogs.voice_command.manage_models")}
+                  ${this.hass.localize("ui.dialogs.voice_command.manage_agent")}
                 </ha-dropdown-item>`
             : nothing
         }
@@ -87,7 +87,7 @@ export class HaAssistantModelChip extends LitElement {
 
   private _select(ev: HaDropdownSelectEvent) {
     const value = ev.detail.item.value;
-    if (value === MANAGE_MODELS) {
+    if (value === MANAGE_AGENT) {
       // Closes the chat window too, when the chip is in it.
       navigate("/config/ai");
       return;

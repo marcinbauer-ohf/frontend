@@ -1,4 +1,3 @@
-import { mdiMessageStarOutline } from "@mdi/js";
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators";
 import { fireEvent } from "../../../common/dom/fire_event";
@@ -9,6 +8,7 @@ import "../../../components/ha-svg-icon";
 import "../../../components/item/ha-list-item-base";
 import "../../../components/list/ha-list-base";
 import { ASSISTANT_INTRO_ITEMS } from "../../../data/assistant_mock";
+import { assistCasitaIcon } from "../../../resources/assist-casita-icon";
 import type { HomeAssistant } from "../../../types";
 import type { AssistantIntroDialogParams } from "./show-dialog-assistant-intro";
 
@@ -47,10 +47,7 @@ class DialogAssistantIntro extends LitElement {
         @closed=${this._dialogClosed}
       >
         <div class="hero">
-          <ha-svg-icon
-            class="hero-icon"
-            .path=${mdiMessageStarOutline}
-          ></ha-svg-icon>
+          <span class="hero-icon">${assistCasitaIcon}</span>
           <h2>${title}</h2>
         </div>
         <div class="text">
@@ -118,8 +115,9 @@ class DialogAssistantIntro extends LitElement {
       display: flex;
       color: var(--ha-color-primary-60, var(--primary-color));
     }
-    .hero-icon {
-      --mdc-icon-size: 72px;
+    .hero-icon svg {
+      width: 60px;
+      height: 60px;
     }
     h2 {
       margin: 0;

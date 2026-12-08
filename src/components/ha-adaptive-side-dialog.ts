@@ -19,10 +19,11 @@ export const SIDE_DIALOG_BOTTOM_SHEET_MEDIA_QUERY =
 
 /**
  * At or above this width the side panel is docked inline (part of the layout,
- * narrowing the main content). Chosen wide enough to leave room for the left
- * sidebar + the panel + a usable content column; below it the panel floats.
+ * narrowing the main content), so the chat stays next to the page on tablets
+ * too. On a portrait tablet that leaves the page about a phone's width; below
+ * it the panel floats.
  */
-export const SIDE_DIALOG_DOCKED_MEDIA_QUERY = "(min-width: 1200px)";
+export const SIDE_DIALOG_DOCKED_MEDIA_QUERY = "(min-width: 768px)";
 
 /** Default width of the docked panel, kept in sync with the reserved space. */
 export const DOCKED_PANEL_WIDTH = 420;
@@ -38,9 +39,9 @@ const RIGHT_PANEL_WIDTH_VAR = "--ha-right-panel-width";
  * Home Assistant adaptive side dialog.
  *
  * Presents itself as one of three things depending on available space:
- * - `docked` (wide desktop, >= 1200px): a non-modal panel that is part of the
+ * - `docked` (tablets and desktops, >= 768px): a non-modal panel that is part of the
  *   layout and narrows the main content (no scrim, content stays interactive).
- * - `floating` (600px - 1200px): a modal side sheet overlay with a scrim.
+ * - `floating` (600px - 768px): a modal side sheet overlay with a scrim.
  * - `bottom-sheet` (<= 600px or short viewports): a bottom sheet.
  *
  * Reuses `ha-side-sheet` (floating) and `ha-bottom-sheet` (mobile). The docked

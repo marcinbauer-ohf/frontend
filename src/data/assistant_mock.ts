@@ -111,6 +111,7 @@ export const MOCK_MODEL_NAMES: Record<string, string[]> = {
   openai_conversation: ["GPT-5", "GPT-5 mini"],
   google_generative_ai_conversation: ["Gemini 2.5 Flash", "Gemini 2.5 Pro"],
   ollama: ["Llama 3.2", "Qwen 3"],
+  cloud: ["Link AI"],
 };
 
 // Per-model settings from the model's cog, keyed by model id.

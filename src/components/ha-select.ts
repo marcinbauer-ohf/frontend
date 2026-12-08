@@ -16,6 +16,8 @@ export interface HaSelectOption {
   label?: string;
   secondary?: string;
   iconPath?: string;
+  /** Image URL shown instead of an icon, such as an integration's brand icon. */
+  image?: string;
   disabled?: boolean;
 }
 
@@ -118,7 +120,16 @@ export class HaSelect extends LitElement {
                             slot="icon"
                             .path=${option.iconPath}
                           ></ha-svg-icon>`
-                        : nothing
+                        : option.image
+                          ? html`<img
+                              slot="icon"
+                              class="option-image"
+                              alt=""
+                              crossorigin="anonymous"
+                              referrerpolicy="no-referrer"
+                              src=${option.image}
+                            />`
+                          : nothing
                     }
                     <div class="content">
                       ${simpleOption ? option : option.label || option.value}
@@ -205,6 +216,10 @@ export class HaSelect extends LitElement {
   static styles = css`
     :host {
       position: relative;
+    }
+    .option-image {
+      width: 24px;
+      height: 24px;
     }
     ha-picker-field.opened {
       --mdc-text-field-idle-line-color: var(--primary-color);

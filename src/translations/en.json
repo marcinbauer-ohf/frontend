@@ -1969,6 +1969,14 @@
           "voice": "Voice is now only for speaking, to your voice devices and your phone."
         },
         "voice_settings": "Voice settings",
+        "page_context": "The Assist agent can see this page",
+        "attach": {
+          "add": "Add photos and files",
+          "images": "Photos",
+          "camera": "Take a photo",
+          "files": "Files",
+          "remove": "Remove"
+        },
         "title": "Assist agent",
         "did_not_hear": "Home Assistant did not hear anything",
         "did_not_understand": "Didn't quite get that",
@@ -2092,8 +2100,9 @@
         },
         "privacy_local": "Private. Runs on your own hardware.",
         "no_model": "No model",
-        "manage_models": "Manage models",
-        "privacy_cloud": "Shares what you type with {service}."
+        "manage_agent": "Manage agent",
+        "privacy_cloud": "Shares what you type with {service}.",
+        "privacy_learn_more": "Learn more"
       },
       "generic": {
         "default_confirmation_title": "Are you sure?"
@@ -10181,6 +10190,10 @@
             "model_local": "Runs on your own hardware",
             "model_cloud": "Runs with a cloud provider",
             "model_configure": "Set up model",
+            "add_model": "Add AI model…",
+            "ready_title": "Your Assist agent is ready",
+            "ready_text": "It uses {model} for now. You can pick another model here any time.",
+            "ready_action": "Say hello",
             "model_settings": {
               "effort": "Effort",
               "effort_helper": "How long the model thinks before it answers. More effort is slower and costs more.",

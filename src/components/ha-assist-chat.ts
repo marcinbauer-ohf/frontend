@@ -1,12 +1,18 @@
 import type { ContextType } from "@lit/context";
 import {
   mdiAlertCircle,
+  mdiCameraOutline,
+  mdiClose,
+  mdiFileOutline,
+  mdiImageOutline,
   mdiChevronDown,
   mdiChevronUp,
   mdiCog,
   mdiCommentProcessingOutline,
   mdiLightbulbOnOutline,
   mdiMicrophone,
+  mdiPaperclip,
+  mdiPlus,
   mdiRobotOutline,
   mdiSend,
   mdiShieldCheckOutline,
@@ -37,9 +43,11 @@ import {
   type AssistPipeline,
   type PipelineRunEvent,
 } from "../data/assist_pipeline";
-import { assistantCloudDomain } from "../data/assistant_status";
+import {
+  assistantCloudDomain,
+  modelServiceName,
+} from "../data/assistant_status";
 import { processConversationInput } from "../data/conversation";
-import { domainToName } from "../data/integration";
 import type { LovelaceCardConfig } from "../data/lovelace/config/card";
 import "../panels/lovelace/cards/hui-card";
 import {
@@ -65,8 +73,13 @@ import {
   documentationUrl,
   SECURE_CONNECTION_DOCUMENTATION_PATH,
 } from "../util/documentation-url";
+import "./chips/ha-input-chip";
 import "./ha-alert";
 import "./ha-button";
+import "./ha-dropdown";
+import type { HaDropdownSelectEvent } from "./ha-dropdown";
+import "./ha-dropdown-item";
+import "./ha-icon-button";
 import "./ha-markdown";
 import "./ha-svg-icon";
 import "./ha-switch";
@@ -257,6 +270,9 @@ export class HaAssistChat extends LitElement {
    */
   @property({ attribute: false }) public agentId?: string;
 
+  /** What the person is looking at, sent to the agent with each message. */
+  @property({ attribute: false }) public pageContext?: string;
+
   @property({ type: Boolean, attribute: "disable-speech" })
   public disableSpeech = false;
 
@@ -276,12 +292,26 @@ export class HaAssistChat extends LitElement {
 
   @query(".messages") private _messages?: HTMLElement;
 
+  @query(".composer") private _composer?: HTMLElement;
+
   // Every `.message` is the last child of its own container, so anchoring on
   // `.message:last-child` matched the *first* message in the chat.
   @query(".message-container:last-child img:last-of-type")
   private _lastChatMessageImage: HTMLImageElement | undefined;
 
   @state() private _conversation: AssistMessage[] = [];
+
+  // ponytail: attachments are a mock. They show in the composer and clear on
+  // send, but conversation/process can't carry them to the agent yet.
+  @state() private _hasContext = false;
+
+  @state() private _attachments: { name: string; url?: string }[] = [];
+
+  @query("#attach-images") private _imageInput!: HTMLInputElement;
+
+  @query("#attach-camera") private _cameraInput!: HTMLInputElement;
+
+  @query("#attach-files") private _fileInput!: HTMLInputElement;
 
   @state() private _showSendButton = false;
 
@@ -664,7 +694,14 @@ ${JSON.stringify(toolCall.result, null, 2)}</pre>
         })}
       </div>
       <div class="composer-wrapper">
-        <div class="composer">
+        <div class="composer ${this._audioRecorder?.active ? "listening" : ""}">
+          <div class="composer-context" ?hidden=${!this._hasContext}>
+            <slot
+              name="composer-context"
+              @slotchange=${this._contextSlotChanged}
+            ></slot>
+          </div>
+          ${this._renderAttachments()}
           <ha-textarea
             class="composer-input"
             id="message-input"
@@ -677,6 +714,7 @@ ${JSON.stringify(toolCall.result, null, 2)}</pre>
             )}
           ></ha-textarea>
           <div class="composer-actions">
+            ${this.agentId ? this._renderAttachMenu() : nothing}
             <slot name="composer-start"></slot>
             <div class="composer-buttons">
               ${
@@ -694,17 +732,6 @@ ${JSON.stringify(toolCall.result, null, 2)}</pre>
                       </ha-icon-button>
                     `
                   : html`
-                      ${
-                        this._audioRecorder?.active
-                          ? html`
-                              <div class="bouncer">
-                                <div class="double-bounce1"></div>
-                                <div class="double-bounce2"></div>
-                              </div>
-                            `
-                          : nothing
-                      }
-
                       <div class="listening-icon">
                         <ha-icon-button
                           .path=${mdiMicrophone}
@@ -736,6 +763,121 @@ ${JSON.stringify(toolCall.result, null, 2)}</pre>
     `;
   }
 
+  private _renderAttachments() {
+    if (!this._attachments.length) {
+      return nothing;
+    }
+    return html`<div class="attachments">
+      ${this._attachments.map((attachment) =>
+        attachment.url
+          ? html`<div class="attachment-image">
+              <img src=${attachment.url} alt=${attachment.name} />
+              <ha-icon-button
+                .path=${mdiClose}
+                .label=${this._localize("ui.dialogs.voice_command.attach.remove")}
+                .attachment=${attachment}
+                @click=${this._removeAttachment}
+              ></ha-icon-button>
+            </div>`
+          : html`<ha-input-chip
+              .label=${attachment.name}
+              .attachment=${attachment}
+              @remove=${this._removeAttachment}
+            >
+              <ha-svg-icon slot="icon" .path=${mdiFileOutline}></ha-svg-icon>
+            </ha-input-chip>`
+      )}
+    </div>`;
+  }
+
+  private _renderAttachMenu() {
+    return html`
+      <ha-dropdown placement="top-start" @wa-select=${this._attachSelected}>
+        <ha-icon-button
+          slot="trigger"
+          .path=${mdiPlus}
+          .label=${this._localize("ui.dialogs.voice_command.attach.add")}
+        ></ha-icon-button>
+        <ha-dropdown-item value="images">
+          <ha-svg-icon slot="icon" .path=${mdiImageOutline}></ha-svg-icon>
+          ${this._localize("ui.dialogs.voice_command.attach.images")}
+        </ha-dropdown-item>
+        <ha-dropdown-item value="camera">
+          <ha-svg-icon slot="icon" .path=${mdiCameraOutline}></ha-svg-icon>
+          ${this._localize("ui.dialogs.voice_command.attach.camera")}
+        </ha-dropdown-item>
+        <ha-dropdown-item value="files">
+          <ha-svg-icon slot="icon" .path=${mdiPaperclip}></ha-svg-icon>
+          ${this._localize("ui.dialogs.voice_command.attach.files")}
+        </ha-dropdown-item>
+      </ha-dropdown>
+      <input
+        id="attach-images"
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        @change=${this._filesPicked}
+      />
+      <input
+        id="attach-camera"
+        type="file"
+        accept="image/*"
+        capture="environment"
+        hidden
+        @change=${this._filesPicked}
+      />
+      <input
+        id="attach-files"
+        type="file"
+        multiple
+        hidden
+        @change=${this._filesPicked}
+      />
+    `;
+  }
+
+  private _contextSlotChanged(ev: Event) {
+    this._hasContext =
+      (ev.target as HTMLSlotElement).assignedElements().length > 0;
+  }
+
+  private _attachSelected(ev: HaDropdownSelectEvent) {
+    const input = {
+      images: this._imageInput,
+      camera: this._cameraInput,
+      files: this._fileInput,
+    }[ev.detail.item.value as string];
+    input?.click();
+  }
+
+  private _filesPicked(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    this._attachments = [
+      ...this._attachments,
+      ...Array.from(input.files ?? [], (file) => ({
+        name: file.name,
+        url: file.type.startsWith("image/")
+          ? URL.createObjectURL(file)
+          : undefined,
+      })),
+    ];
+    input.value = "";
+  }
+
+  private _removeAttachment(ev: Event) {
+    const attachment = (ev.currentTarget as any).attachment;
+    if (attachment.url) {
+      URL.revokeObjectURL(attachment.url);
+    }
+    this._attachments = this._attachments.filter((a) => a !== attachment);
+  }
+
+  private _clearAttachments() {
+    this._attachments.forEach((a) => a.url && URL.revokeObjectURL(a.url));
+    this._attachments = [];
+  }
+
   // Says up front whether what you type here leaves the house.
   private _renderPrivacy() {
     if (!this.agentId || !this._entities) {
@@ -746,17 +888,28 @@ ${JSON.stringify(toolCall.result, null, 2)}</pre>
       this._entities,
       this._manifests
     );
+    const isLink = domain === "cloud";
     return html`<p class="privacy">
       ${
         domain
           ? this._localize("ui.dialogs.voice_command.privacy_cloud", {
-              service: domainToName(
+              service: modelServiceName(
                 this._localize,
                 domain,
                 this._manifests?.[domain]
               ),
             })
           : this._localize("ui.dialogs.voice_command.privacy_local")
+      }
+      ${
+        isLink
+          ? html`<a
+              href="https://www.nabucasa.com/privacy_policy/"
+              target="_blank"
+              rel="noreferrer"
+              >${this._localize("ui.dialogs.voice_command.privacy_learn_more")}</a
+            >`
+          : nothing
       }
     </p>`;
   }
@@ -821,6 +974,7 @@ ${JSON.stringify(toolCall.result, null, 2)}</pre>
     if (this._messageInput.value) {
       this._processText(this._messageInput.value.trim());
       this._messageInput.value = "";
+      this._clearAttachments();
       this._showSendButton = false;
     }
   }
@@ -1434,6 +1588,7 @@ ${request || this._localize("ui.dialogs.voice_command.permission.no_details")}</
     this._processing = true;
     if (!this._audioRecorder) {
       this._audioRecorder = new AudioRecorder((audio) => {
+        this._showVoiceLevel(audio);
         if (this._audioBuffer) {
           this._audioBuffer.push(audio);
         } else {
@@ -1582,8 +1737,23 @@ ${request || this._localize("ui.dialogs.voice_command.permission.no_details")}</
     }
   }
 
+  // Feeds the composer glow. Set as a style, not state: chunks arrive
+  // hundreds of times a second and must not re-render the chat.
+  private _showVoiceLevel(audio: Int16Array) {
+    let sum = 0;
+    for (const sample of audio) {
+      sum += (sample / 0x8000) ** 2;
+    }
+    const rms = Math.sqrt(sum / audio.length);
+    // ponytail: fixed noise floor and gain, tuned by ear for a laptop mic;
+    // make adaptive if quiet or far-field mics barely light it up.
+    const level = Math.min(1, Math.max(0, (Math.sqrt(rms) - 0.05) * 2.5));
+    this._composer?.style.setProperty("--voice-level", level.toFixed(2));
+  }
+
   private _stopListening() {
     this._audioRecorder?.stop();
+    this._composer?.style.removeProperty("--voice-level");
     this.requestUpdate("_audioRecorder");
     // We're currently STTing, so finish audio
     if (this._stt_binary_handler_id) {
@@ -1717,8 +1887,10 @@ ${request || this._localize("ui.dialogs.voice_command.permission.no_details")}</
   // streamed deltas (the live status label stays on "thinking") and no
   // local-intents-first shortcut. Core's assistant plumbing replaces this.
   private async _sendToAgent(text: string, processor: AssistMessageProcessor) {
+    // ponytail: conversation/process has no context field, so the page rides
+    // along in the text. Core's assistant plumbing replaces this (vision 2.3).
     const result = await processConversationInput(this._connection.connection, {
-      text,
+      text: this.pageContext ? `${this.pageContext}\n\n${text}` : text,
       conversation_id: this._conversationId,
       language: this._i18n.language,
       agent_id: this.agentId,
@@ -1826,6 +1998,19 @@ ${request || this._localize("ui.dialogs.voice_command.permission.no_details")}</
         .composer:focus-within {
           border-color: var(--primary-color);
         }
+        /* Listening: the edge glows brighter and wider the louder you speak. */
+        .composer.listening {
+          --voice-glow: color-mix(
+            in srgb,
+            var(--primary-color) calc(30% + var(--voice-level, 0) * 50%),
+            transparent
+          );
+          border-color: var(--primary-color);
+          box-shadow:
+            0 0 0 calc(1px + var(--voice-level, 0) * 2px) var(--voice-glow),
+            0 0 calc(8px + var(--voice-level, 0) * 24px) var(--voice-glow);
+          transition: box-shadow 120ms ease-out;
+        }
         .composer-input {
           /* Auto-grow with the typed or pasted text, up to 10 lines, then
              scroll. */
@@ -1851,7 +2036,8 @@ ${request || this._localize("ui.dialogs.voice_command.permission.no_details")}</
           display: none;
         }
         .composer-input::part(wa-textarea) {
-          padding: 0;
+          /* Room above and below the text, away from the chips and buttons. */
+          padding: var(--ha-space-2) var(--ha-space-1);
           overflow-x: hidden;
           scrollbar-width: none;
         }
@@ -1990,6 +2176,48 @@ ${request || this._localize("ui.dialogs.voice_command.permission.no_details")}</
           .message.hass {
             animation: none;
           }
+          .composer.listening {
+            --voice-level: 0 !important;
+          }
+        }
+        .composer-context {
+          display: flex;
+          flex-wrap: wrap;
+          gap: var(--ha-space-2);
+        }
+        .composer-context[hidden] {
+          display: none;
+        }
+        .attachments {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: var(--ha-space-2);
+        }
+        .attachment-image {
+          position: relative;
+          width: 56px;
+          height: 56px;
+        }
+        .attachment-image img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          border-radius: var(--ha-border-radius-md);
+          border: 1px solid var(--divider-color);
+        }
+        .attachment-image ha-icon-button {
+          position: absolute;
+          top: -8px;
+          inset-inline-end: -8px;
+          --ha-icon-button-size: 24px;
+          --mdc-icon-size: 16px;
+          background-color: var(
+            --ha-color-surface-default,
+            var(--card-background-color)
+          );
+          border: 1px solid var(--divider-color);
+          border-radius: var(--ha-border-radius-circle);
         }
         .composer-actions {
           display: flex;
@@ -2308,36 +2536,6 @@ ${request || this._localize("ui.dialogs.voice_command.permission.no_details")}</
           min-width: 1lh;
           flex-shrink: 0;
         }
-        .bouncer {
-          width: 48px;
-          height: 48px;
-          position: absolute;
-        }
-        .double-bounce1,
-        .double-bounce2 {
-          width: 48px;
-          height: 48px;
-          border-radius: var(--ha-border-radius-circle);
-          background-color: var(--primary-color);
-          opacity: 0.2;
-          position: absolute;
-          top: 0;
-          left: 0;
-          animation: sk-bounce 2s infinite ease-in-out;
-        }
-        .double-bounce2 {
-          animation-delay: -1s;
-        }
-        @keyframes sk-bounce {
-          0%,
-          100% {
-            transform: scale(0);
-          }
-          50% {
-            transform: scale(1);
-          }
-        }
-
         .unsupported {
           color: var(--error-color);
           position: absolute;

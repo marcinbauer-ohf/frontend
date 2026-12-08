@@ -1,10 +1,23 @@
 import { computeStateName } from "../common/entity/compute_state_name";
+import type { LocalizeFunc } from "../common/translations/localize";
 import type { HomeAssistant } from "../types";
 import type { AssistantModel } from "./assistant_mock";
 import { MOCK_ASSISTANT_MODELS, MOCK_MODEL_NAMES } from "./assistant_mock";
-import type { DomainManifestLookup } from "./integration";
+import type { DomainManifestLookup, IntegrationManifest } from "./integration";
+import { domainToName } from "./integration";
 
 export const HOME_ASSISTANT_AGENT = "conversation.home_assistant";
+
+// Core still calls the cloud integration "Home Assistant Cloud"; it was
+// renamed to Home Assistant Link.
+export const modelServiceName = (
+  localize: LocalizeFunc,
+  domain: string,
+  manifest?: IntegrationManifest
+): string =>
+  domain === "cloud"
+    ? "Home Assistant Link"
+    : domainToName(localize, domain, manifest);
 
 export const engineDomain = (
   entities: HomeAssistant["entities"],

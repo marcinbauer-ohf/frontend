@@ -1,9 +1,9 @@
 import {
   mdiArrowLeft,
   mdiClose,
+  mdiEyeOutline,
   mdiMenu,
   mdiMessagePlusOutline,
-  mdiMessageStarOutline,
 } from "@mdi/js";
 import type { CSSResultGroup, PropertyValues } from "lit";
 import { css, html, LitElement, nothing } from "lit";
@@ -11,6 +11,8 @@ import { customElement, property, query, state } from "lit/decorators";
 import { storage } from "../../common/decorators/storage";
 import { fireEvent } from "../../common/dom/fire_event";
 import { navigate } from "../../common/navigate";
+import { computeDeviceName } from "../../common/entity/compute_device_name";
+import "../../components/chips/ha-input-chip";
 import "../../components/ha-adaptive-side-dialog";
 import "../../components/ha-alert";
 import "../../components/ha-assist-chat";
@@ -42,12 +44,24 @@ import {
   storeConversation,
   type StoredAssistConversation,
 } from "../../data/assist_conversation_history";
+import { domainToName } from "../../data/integration";
+import { getPanelTitleFromUrlPath } from "../../data/panel";
 import { haStyleDialog } from "../../resources/styles";
+import { assistCasitaIcon } from "../../resources/assist-casita-icon";
 import type { HomeAssistant } from "../../types";
 import type { VoiceCommandDialogParams } from "./show-ha-voice-command-dialog";
 import { isPipelineChat } from "./show-ha-voice-command-dialog";
 
 type AssistDialogView = "chat" | "history";
+
+type PageContextType =
+  "automation" | "script" | "device" | "area" | "integration" | "dashboard";
+
+interface PageContext {
+  type: PageContextType;
+  name: string;
+  path: string;
+}
 
 @customElement("ha-voice-command-dialog")
 export class HaVoiceCommandDialog extends LitElement {
@@ -99,6 +113,10 @@ export class HaVoiceCommandDialog extends LitElement {
 
   @query("ha-assist-chat") private _chat?: HaAssistChat;
 
+  // The page the chat was opened on (vision 2.3). Removing the chip asks
+  // without it.
+  @state() private _pageContext?: PageContext;
+
   private _startListening = false;
 
   private _prompt?: string;
@@ -106,6 +124,23 @@ export class HaVoiceCommandDialog extends LitElement {
   private _submitPrompt = false;
 
   private _currentConversationStoreId?: string;
+
+  public connectedCallback() {
+    super.connectedCallback();
+    window.addEventListener("location-changed", this._locationChanged);
+  }
+
+  public disconnectedCallback() {
+    super.disconnectedCallback();
+    window.removeEventListener("location-changed", this._locationChanged);
+  }
+
+  // The chat stays open while you navigate, so it follows the page.
+  private _locationChanged = () => {
+    if (this._open) {
+      this._pageContext = this._readPageContext();
+    }
+  };
 
   public async showDialog(params: VoiceCommandDialogParams): Promise<void> {
     this._pipelineChat = isPipelineChat(params.pipeline_id);
@@ -129,6 +164,7 @@ export class HaVoiceCommandDialog extends LitElement {
     this._prompt = params.prompt;
     this._submitPrompt = params.submit ?? false;
     this._view = "chat";
+    this._pageContext = this._readPageContext();
     this._currentConversationStoreId = undefined;
     this._dialogOpen = true;
     this._open = true;
@@ -243,10 +279,7 @@ export class HaVoiceCommandDialog extends LitElement {
     const admin = !!this.hass.user?.is_admin;
     return html`
       <div class="intro">
-        <ha-svg-icon
-          class="intro-icon"
-          .path=${mdiMessageStarOutline}
-        ></ha-svg-icon>
+        <span class="intro-icon">${assistCasitaIcon}</span>
         <h2>${this.hass.localize("ui.dialogs.assistant_intro.title")}</h2>
         <p>${this.hass.localize("ui.dialogs.assistant_intro.what")}</p>
         <ha-list-base>
@@ -343,7 +376,27 @@ export class HaVoiceCommandDialog extends LitElement {
         .startListening=${this._startListening}
         .initialPrompt=${this._prompt}
         .submitInitialPrompt=${this._submitPrompt}
+        .pageContext=${
+          this._pipelineChat || !this._pageContext
+            ? undefined
+            : `The user is looking at the ${this._pageContext.type} "${this._pageContext.name}" (${this._pageContext.path}).`
+        }
       >
+        ${
+          this._pipelineChat || !this._pageContext
+            ? nothing
+            : html`<ha-input-chip
+                slot="composer-context"
+                class="page-context"
+                .label=${this._pageContext.name}
+                .title=${this.hass.localize(
+                  "ui.dialogs.voice_command.page_context"
+                )}
+                @remove=${this._removePageContext}
+              >
+                <ha-svg-icon slot="icon" .path=${mdiEyeOutline}></ha-svg-icon>
+              </ha-input-chip>`
+        }
         ${
           this._pipelineChat
             ? nothing
@@ -354,6 +407,51 @@ export class HaVoiceCommandDialog extends LitElement {
         }
       </ha-assist-chat>
     `;
+  }
+
+  // ponytail: a few known pages by URL only. Entity dialogs, add-ons and the
+  // rest come when core passes richer page context (vision 2.3).
+  private _readPageContext(): PageContext | undefined {
+    const path = window.location.pathname;
+    const [, panel, section, kind, id] = path.split("/");
+    const page = (type: PageContextType, name?: string) =>
+      name ? { type, name, path } : undefined;
+    if (panel === "config" && id) {
+      if (section === "automation" && (kind === "edit" || kind === "trace")) {
+        return page(
+          "automation",
+          Object.values(this.hass.states).find(
+            (s) =>
+              s.entity_id.startsWith("automation.") && s.attributes.id === id
+          )?.attributes.friendly_name
+        );
+      }
+      if (section === "script" && (kind === "edit" || kind === "trace")) {
+        return page(
+          "script",
+          this.hass.states[`script.${id}`]?.attributes.friendly_name
+        );
+      }
+      if (section === "devices" && kind === "device") {
+        const device = this.hass.devices[id];
+        return page("device", device && computeDeviceName(device));
+      }
+      if (section === "areas" && kind === "area") {
+        return page("area", this.hass.areas[id]?.name);
+      }
+      if (section === "integrations" && kind === "integration") {
+        return page("integration", domainToName(this.hass.localize, id));
+      }
+      return undefined;
+    }
+    if (this.hass.panels[panel]?.component_name === "lovelace") {
+      return page("dashboard", getPanelTitleFromUrlPath(this.hass, panel));
+    }
+    return undefined;
+  }
+
+  private _removePageContext() {
+    this._pageContext = undefined;
   }
 
   protected willUpdate(changedProperties: PropertyValues): void {
@@ -497,10 +595,20 @@ export class HaVoiceCommandDialog extends LitElement {
           gap: var(--ha-space-4);
           padding: var(--ha-space-8) var(--ha-space-6) var(--ha-space-6);
           text-align: center;
+          /* Same glow as the intro dialog's hero, out from the icon's center */
+          background: radial-gradient(
+            circle at 50% 55px,
+            color-mix(in srgb, var(--blue-color) 45%, transparent),
+            transparent 85px
+          );
         }
         .intro-icon {
-          --mdc-icon-size: 56px;
+          display: flex;
           color: var(--ha-color-primary-60, var(--primary-color));
+        }
+        .intro-icon svg {
+          width: 46px;
+          height: 46px;
         }
         .intro h2 {
           margin: 0;

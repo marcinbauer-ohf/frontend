@@ -1,4 +1,4 @@
-import { mdiCog, mdiMessageStarOutline } from "@mdi/js";
+import { mdiCog, mdiPlus } from "@mdi/js";
 import type { PropertyValues } from "lit";
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, property, query, state } from "lit/decorators";
@@ -38,20 +38,33 @@ import {
 import {
   assistantCloudDomain,
   assistantModels,
+  modelServiceName,
 } from "../../../data/assistant_status";
-import { manifestsContext } from "../../../data/context";
+import {
+  brandsAccessTokenContext,
+  manifestsContext,
+} from "../../../data/context";
 import type { DomainManifestLookup } from "../../../data/integration";
-import { domainToName } from "../../../data/integration";
 import type { LLMApi } from "../../../data/llm";
 import { fetchLLMApis } from "../../../data/llm";
 import { showFormDialog } from "../../../dialogs/form/show-form-dialog";
 import type { FormDialogData } from "../../../dialogs/form/show-form-dialog";
 import { showPromptDialog } from "../../../dialogs/generic/show-dialog-box";
+import { showAddIntegrationDialog } from "../integrations/show-add-integration-dialog";
 import { showAssistantIntroDialog } from "./show-dialog-assistant-intro";
+import { showVoiceCommandDialog } from "../../../dialogs/voice-command-dialog/show-ha-voice-command-dialog";
+import { showToast } from "../../../util/toast";
+import {
+  ASSIST_CASITA_VIEWBOX,
+  assistCasitaPath,
+} from "../../../resources/assist-casita-icon";
 import type { HomeAssistant } from "../../../types";
 // ponytail: links to the conversation docs until the Assist agent has its own
 // page.
+import { brandsUrl } from "../../../util/brands-url";
 import { documentationUrl } from "../../../util/documentation-url";
+
+const ADD_NEW_MODEL = "___ADD_NEW___";
 
 @customElement("ai-assistant-pref")
 export class AIAssistantPref extends LitElement {
@@ -96,6 +109,12 @@ export class AIAssistantPref extends LitElement {
   @consume({ context: manifestsContext, subscribe: true })
   private _manifests?: DomainManifestLookup;
 
+  // Brand icons have no URL until the token arrives; re-render then.
+  @state()
+  @consume({ context: brandsAccessTokenContext, subscribe: true })
+  // @ts-ignore re-render trigger only, its value is never read
+  private _brandsAccessToken?: string;
+
   @query("ha-card") private _card?: HTMLElement;
 
   public connectedCallback() {
@@ -124,9 +143,7 @@ export class AIAssistantPref extends LitElement {
     if (!this._enabled && !this._introSeen) {
       this._introSeen = true;
       showAssistantIntroDialog(this, {
-        turnOn: () => {
-          this._enabled = true;
-        },
+        turnOn: () => this._turnOn(),
       });
     }
   }
@@ -136,7 +153,10 @@ export class AIAssistantPref extends LitElement {
       <ha-card outlined>
         <h1 class="card-header">
           <span class="header-icon">
-            <ha-svg-icon .path=${mdiMessageStarOutline}></ha-svg-icon>
+            <ha-svg-icon
+              .path=${assistCasitaPath}
+              .viewBox=${ASSIST_CASITA_VIEWBOX}
+            ></ha-svg-icon>
           </span>
           <span class="title-block">
             <span class="title">Assist agent</span>
@@ -199,7 +219,18 @@ export class AIAssistantPref extends LitElement {
   // The chosen model in the field: its name, with the integration below.
   private _renderModelOption = (label: string) => {
     const option = this._models().find((m) => m.id === this._aiModel);
-    return html`<span slot="headline">${label}</span> ${
+    return html`${
+        option
+          ? html`<img
+              slot="start"
+              class="brand"
+              alt=""
+              crossorigin="anonymous"
+              referrerpolicy="no-referrer"
+              src=${this._brandIcon(option.domain)}
+            />`
+          : nothing
+      }<span slot="headline">${label}</span> ${
         option
           ? html`<span slot="supporting-text">
               ${this._integrationName(option.domain)}
@@ -212,8 +243,23 @@ export class AIAssistantPref extends LitElement {
     return this._models().find((m) => m.id === model)?.name ?? model;
   }
 
+  private _brandIcon(domain: string): string {
+    return brandsUrl(
+      {
+        domain,
+        type: "icon",
+        darkOptimized: this.hass.themes?.darkMode,
+      },
+      this.hass.auth.data.hassUrl
+    );
+  }
+
   private _integrationName(domain: string): string {
-    return domainToName(this.hass.localize, domain, this._manifests?.[domain]);
+    return modelServiceName(
+      this.hass.localize,
+      domain,
+      this._manifests?.[domain]
+    );
   }
 
   // The assistant always runs on a model (vision 2.2); the only choice is
@@ -229,7 +275,14 @@ export class AIAssistantPref extends LitElement {
       value: m.id,
       label: m.name,
       secondary: this._integrationName(m.domain),
+      image: this._brandIcon(m.domain),
     }));
+    // Like the area picker's "Add new area…": set up another model in place.
+    options.push({
+      value: ADD_NEW_MODEL,
+      label: this.hass.localize("ui.panel.config.ai.assistant.add_model"),
+      iconPath: mdiPlus,
+    });
     return html`<ha-list-item-base class="picker-row">
       <span slot="headline">
         ${this.hass.localize("ui.panel.config.ai.assistant.ai_header")}
@@ -384,7 +437,34 @@ export class AIAssistantPref extends LitElement {
   }
 
   private _enabledChanged(ev: HASSDomCurrentTargetEvent<HaSwitch>) {
-    this._enabled = ev.currentTarget.checked;
+    if (ev.currentTarget.checked) {
+      this._turnOn();
+    } else {
+      this._enabled = false;
+    }
+  }
+
+  // Start with the first model so the agent works right away, and say so.
+  private _turnOn() {
+    this._enabled = true;
+    if (!this._aiModel) {
+      this._aiModel = this._models()[0]?.id;
+    }
+    if (!this._aiModel) {
+      return;
+    }
+    showToast(this, {
+      message: this.hass.localize("ui.panel.config.ai.assistant.ready_title"),
+      supportingText: this.hass.localize(
+        "ui.panel.config.ai.assistant.ready_text",
+        { model: this._modelName(this._aiModel) }
+      ),
+      action: {
+        text: this.hass.localize("ui.panel.config.ai.assistant.ready_action"),
+        action: () =>
+          showVoiceCommandDialog(this, this.hass, { pipeline_id: "preferred" }),
+      },
+    });
   }
 
   // ponytail: mock settings, stored per model in this browser. Each AI
@@ -429,6 +509,13 @@ export class AIAssistantPref extends LitElement {
   }
 
   private _modelChanged(ev: HaSelectSelectEvent) {
+    if (ev.detail.value === ADD_NEW_MODEL) {
+      showAddIntegrationDialog(this, {
+        category: "ai_voice.ai_models",
+        navigateToResult: false,
+      });
+      return;
+    }
     if (ev.detail.value) {
       this._aiModel = ev.detail.value;
     }
@@ -438,11 +525,12 @@ export class AIAssistantPref extends LitElement {
     :host {
       container-type: inline-size;
     }
-    .voice-pointer {
-      border-top: var(--ha-border-width-sm) solid var(--divider-color);
+    img.brand {
+      width: 24px;
+      height: 24px;
     }
-    .card-content.voice-pointer p {
-      font-size: var(--ha-font-size-s);
+    .voice-pointer {
+      padding-top: var(--ha-space-4);
     }
     .card-content p {
       margin: 0;

@@ -49,5 +49,11 @@ export const showVoiceCommandDialog = (
       prompt: dialogParams.prompt,
       submit: dialogParams.submit ?? false,
     },
+    // Docked next to the page on tablets and desktops, the chat stays open
+    // while you navigate. Only the phone's bottom sheet closes on back.
+    // Same query as SIDE_DIALOG_BOTTOM_SHEET_MEDIA_QUERY, not imported to keep
+    // the dialog out of this bundle.
+    addHistory: window.matchMedia("(max-width: 600px), (max-height: 500px)")
+      .matches,
   });
 };
