@@ -68,6 +68,7 @@ const SELECTOR_FALLBACK_VALUES = {
   trigger: undefined,
   tts: undefined,
   tts_voice: undefined,
+  llm_api: undefined,
   location: undefined,
   color_temp: (selector, entityStates) => {
     if (selector.color_temp?.unit === "kelvin") {

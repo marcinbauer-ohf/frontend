@@ -1,5 +1,5 @@
 import type { ContextType } from "@lit/context";
-import { mdiCog } from "@mdi/js";
+import { mdiCog, mdiFlask } from "@mdi/js";
 import type { PropertyValues } from "lit";
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators";
@@ -16,6 +16,7 @@ import {
   fetchEntityConfigFlow,
   showEntityConfigFlow,
 } from "../dialogs/config-flow/entity-config-flow";
+import { showFormDialog } from "../dialogs/form/show-form-dialog";
 import "./ha-select";
 import type { HaSelectOption, HaSelectSelectEvent } from "./ha-select";
 
@@ -96,7 +97,11 @@ export class HaConversationAgentPicker extends LitElement {
               @click=${this._openConfigFlow}
             ></ha-icon-button>`
           : nothing
-      }
+      }<ha-icon-button
+        label="Preview AI tools (demo)"
+        .path=${mdiFlask}
+        @click=${this._openFakeOptions}
+      ></ha-icon-button>
     `;
   }
 
@@ -191,6 +196,45 @@ export class HaConversationAgentPicker extends LitElement {
       this.value = undefined;
       fireEvent(this, "value-changed", { value: this.value });
     }
+  }
+
+  // DEMO ONLY: shows the AI tools switches with fake data, no backend needed.
+  // Remove before this goes anywhere near a PR.
+  private _openFakeOptions() {
+    const labels: Record<string, string> = {
+      prompt: "Instructions",
+      llm_hass_api: "AI tools",
+      recommended: "Recommended model settings",
+    };
+    showFormDialog(this, {
+      title: "Google Gemini (demo)",
+      schema: [
+        { name: "prompt", selector: { template: {} } },
+        {
+          name: "llm_hass_api",
+          selector: {
+            llm_api: {
+              options: [
+                { value: "assist", label: "Assist" },
+                { value: "homeassistant", label: "Home Assistant" },
+              ],
+            },
+          },
+        },
+        { name: "recommended", selector: { boolean: {} } },
+      ],
+      data: {
+        prompt:
+          "You are a voice assistant for Home Assistant.\nAnswer questions about the world truthfully.\nAnswer in plain text. Keep it simple and to the point.",
+        llm_hass_api: ["assist"],
+        recommended: true,
+      },
+      computeLabel: (schema) => labels[schema.name],
+      computeHelper: (schema) =>
+        schema.name === "llm_hass_api"
+          ? "Choose what this assistant can use to answer and act."
+          : undefined,
+    });
   }
 
   private _openConfigFlow() {

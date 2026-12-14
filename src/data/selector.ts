@@ -61,6 +61,7 @@ export type Selector =
   | IconSelector
   | LabelSelector
   | LanguageSelector
+  | LlmApiSelector
   | LocationSelector
   | MediaSelector
   | NavigationSelector
@@ -396,6 +397,12 @@ export interface LanguageSelector {
 
 export interface TimezoneSelector {
   timezone: {} | null;
+}
+
+export interface LlmApiSelector {
+  llm_api: {
+    options: readonly string[] | readonly SelectOption[];
+  } | null;
 }
 
 export interface LocationSelector {

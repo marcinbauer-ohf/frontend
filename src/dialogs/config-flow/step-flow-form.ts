@@ -23,6 +23,7 @@ import {
   type DirtyStateContext,
 } from "../../data/context/dirty-state";
 import type { DataEntryFlowStepForm } from "../../data/data_entry_flow";
+import type { SelectOption } from "../../data/selector";
 import { previewModule } from "../../data/preview";
 import { haStyle } from "../../resources/styles";
 import type { HomeAssistant, ValueChangedEvent } from "../../types";
@@ -75,6 +76,16 @@ class StepFlowForm extends LitElement {
 
   private handleReadOnlyFields = memoizeOne((schema) => {
     function handleReadOnlyField(field: HaFormSchema) {
+      // ponytail: matched by field name, core could send llm_api itself instead
+      const select = (field as HaFormSelector).selector as
+        | { select?: { options: readonly string[] | readonly SelectOption[] } }
+        | undefined;
+      if (field.name === "llm_hass_api" && select?.select) {
+        field = {
+          ...field,
+          selector: { llm_api: { options: select.select.options } },
+        } as HaFormSelector;
+      }
       return {
         ...field,
         ...(Object.values((field as HaFormSelector)?.selector ?? {})[0]

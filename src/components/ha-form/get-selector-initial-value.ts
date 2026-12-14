@@ -107,6 +107,7 @@ const SELECTOR_INITIAL_VALUES = {
   trigger: () => [],
   tts: undefined,
   tts_voice: undefined,
+  llm_api: () => [],
   location: undefined,
   color_temp: (selector) => {
     if (selector.color_temp?.unit === "kelvin") {

@@ -785,6 +785,19 @@
               }
             }
           }
+        },
+        "llm_api": {
+          "admins_only": "Admins only",
+          "apis": {
+            "assist": {
+              "name": "Device control",
+              "description": "Checks and controls only the devices you expose to voice assistants. Everyone who talks to this assistant can use it, voice devices included."
+            },
+            "homeassistant": {
+              "name": "Home Assistant",
+              "description": "Looks at and changes everything in Home Assistant, not only exposed entities. Voice devices and users who aren't admins can't use it, even when it's on."
+            }
+          }
         }
       },
       "log_viewer": {
